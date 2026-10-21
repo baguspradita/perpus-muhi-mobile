@@ -22,7 +22,7 @@ class ProfileStatsSection extends StatelessWidget {
           child: _StatCard(
             icon: Icons.menu_book,
             value: '$totalPinjam',
-            label: 'Total Pinjam',
+            label: 'Total Borrowed',
           ),
         ),
         const SizedBox(width: AppSpacing.md),
@@ -30,7 +30,7 @@ class ProfileStatsSection extends StatelessWidget {
           child: _StatCard(
             icon: Icons.payment_outlined,
             value: 'Rp $dendaAktif',
-            label: 'Denda Aktif',
+            label: 'Active Fines',
           ),
         ),
       ],

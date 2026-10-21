@@ -16,7 +16,7 @@ class SkipToContent extends StatelessWidget {
   const SkipToContent({
     super.key,
     required this.targetFocusNode,
-    this.label = 'Lewati ke konten',
+    this.label = 'Skip to content',
     this.backgroundColor,
     this.textColor,
   });

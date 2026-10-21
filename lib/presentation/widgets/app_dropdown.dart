@@ -82,7 +82,7 @@ class AppDropdown extends StatelessWidget {
           onChanged: onChanged,
           validator: (val) {
             if (isRequired && (val == null || val.isEmpty)) {
-              return errorText ?? 'Harap pilih opsi';
+              return errorText ?? 'Please select an option';
             }
             return null;
           },

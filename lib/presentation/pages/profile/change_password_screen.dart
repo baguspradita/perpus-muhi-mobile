@@ -56,7 +56,7 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
           if (mounted) {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
-                content: Text('Gagal mengubah password: ${failure.message}'),
+                content: Text('Failed to change password: ${failure.message}'),
                 backgroundColor: AppColors.error,
               ),
             );
@@ -66,7 +66,7 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
           if (mounted) {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
-                content: const Text('Password berhasil diubah'),
+                content: const Text('Password changed successfully'),
                 backgroundColor: AppColors.success,
               ),
             );
@@ -78,7 +78,7 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Terjadi kesalahan: $e'),
+            content: Text('An error occurred: $e'),
             backgroundColor: AppColors.error,
           ),
         );
@@ -93,7 +93,7 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: const Text('Ubah Password'),
+        title: const Text('Change Password'),
         centerTitle: true,
         automaticallyImplyLeading: true,
       ),
@@ -126,14 +126,14 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
                     const SizedBox(height: AppSpacing.lg),
                     Center(
                       child: Text(
-                        'Ubah Password Anda',
+                        'Change Your Password',
                         style: AppTypography.headlineMd,
                       ),
                     ),
                     const SizedBox(height: AppSpacing.sm),
                     Center(
                       child: Text(
-                        'Pastikan password baru Anda kuat dan mudah diingat',
+                        'Make sure your new password is strong and easy to remember',
                         style: AppTypography.bodySm.copyWith(
                           color: AppColors.onSurfaceVariant,
                         ),
@@ -144,8 +144,8 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
 
                     // Form fields
                     AppTextField(
-                      labelText: 'Password Saat Ini',
-                      hintText: 'Masukkan password saat ini',
+                      labelText: 'Current Password',
+                      hintText: 'Enter current password',
                       controller: _currentPasswordController,
                       obscureText: _isCurrentPasswordHidden,
                       prefixIcon: const Icon(Icons.lock_rounded, color: AppColors.outline),
@@ -160,7 +160,7 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
                       ),
                       validator: (value) {
                         if (value == null || value.trim().isEmpty) {
-                          return 'Password saat ini tidak boleh kosong';
+                          return 'Current password cannot be empty';
                         }
                         return null;
                       },
@@ -168,8 +168,8 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
                     const SizedBox(height: AppSpacing.md),
 
                     AppTextField(
-                      labelText: 'Password Baru',
-                      hintText: 'Masukkan password baru',
+                      labelText: 'New Password',
+                      hintText: 'Enter new password',
                       controller: _newPasswordController,
                       obscureText: _isNewPasswordHidden,
                       prefixIcon: const Icon(Icons.lock_reset, color: AppColors.outline),
@@ -184,10 +184,10 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
                       ),
                       validator: (value) {
                         if (value == null || value.trim().isEmpty) {
-                          return 'Password baru tidak boleh kosong';
+                          return 'New password cannot be empty';
                         }
                         if (value.length < 8) {
-                          return 'Password minimal 8 karakter';
+                          return 'Password must be at least 8 characters';
                         }
                         return null;
                       },
@@ -195,8 +195,8 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
                     const SizedBox(height: AppSpacing.md),
 
                     AppTextField(
-                      labelText: 'Konfirmasi Password Baru',
-                      hintText: 'Ulangi password baru',
+                      labelText: 'Confirm New Password',
+                      hintText: 'Repeat new password',
                       controller: _confirmPasswordController,
                       obscureText: _isConfirmPasswordHidden,
                       prefixIcon: const Icon(Icons.lock_rounded, color: AppColors.outline),
@@ -211,10 +211,10 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
                       ),
                       validator: (value) {
                         if (value == null || value.trim().isEmpty) {
-                          return 'Konfirmasi password tidak boleh kosong';
+                          return 'Password confirmation cannot be empty';
                         }
                         if (value != _newPasswordController.text) {
-                          return 'Password tidak cocok';
+                          return 'Passwords do not match';
                         }
                         return null;
                       },
@@ -232,7 +232,7 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Tips Password Kuat:',
+                            'Strong Password Tips:',
                             style: AppTypography.labelMd.copyWith(
                               color: AppColors.onAccentContainer,
                               fontWeight: FontWeight.w600,
@@ -240,7 +240,7 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
                           ),
                           const SizedBox(height: AppSpacing.xs),
                           Text(
-                            '• Minimal 8 karakter\n• Kombinasi huruf besar dan kecil\n• Mengandung angka dan simbol\n• Jangan gunakan informasi pribadi',
+                            '• At least 8 characters\n• Combination of uppercase and lowercase letters\n• Contains numbers and symbols\n• Do not use personal information',
                             style: AppTypography.bodySm.copyWith(
                               color: AppColors.onSurfaceVariant,
                             ),
@@ -285,7 +285,7 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
       child: SafeArea(
         top: false,
         child: AppButton(
-          label: _isLoading ? 'Mengubah...' : 'Ubah Password',
+          label: _isLoading ? 'Changing...' : 'Change Password',
           onPressed: _changePassword,
           isLoading: _isLoading,
           isExpanded: true,

@@ -24,7 +24,7 @@ Failure mapExceptionToFailure(AppException exception) {
   } else if (exception is NotFoundException) {
     return NotFoundFailure(exception.message, statusCode: exception.statusCode);
   } else {
-    return ServerFailure('Terjadi kesalahan yang tidak diketahui');
+    return ServerFailure('An unexpected error occurred');
   }
 }
 
@@ -33,15 +33,15 @@ AppException mapDioExceptionToAppException(DioException dioException) {
     case DioExceptionType.connectionTimeout:
     case DioExceptionType.sendTimeout:
     case DioExceptionType.receiveTimeout:
-      return NetworkException('Koneksi timeout. Periksa koneksi internet Anda.');
+      return NetworkException('Connection timed out. Please check your internet connection.');
     case DioExceptionType.connectionError:
-      return NetworkException('Tidak dapat terhubung ke server. Periksa koneksi internet Anda.');
+      return NetworkException('Cannot connect to server. Please check your internet connection.');
     case DioExceptionType.badResponse:
       final statusCode = dioException.response?.statusCode;
       final responseData = dioException.response?.data;
       final message = responseData is Map<String, dynamic>
-          ? (responseData['message'] as String? ?? 'Terjadi kesalahan pada server')
-          : 'Terjadi kesalahan pada server';
+          ? (responseData['message'] as String? ?? 'A server error occurred')
+          : 'A server error occurred';
 
       if (statusCode == 422 && responseData is Map<String, dynamic>) {
         return ValidationException(
@@ -61,12 +61,12 @@ AppException mapDioExceptionToAppException(DioException dioException) {
       }
       return ServerException(message, statusCode: statusCode);
     case DioExceptionType.cancel:
-      return ServerException('Permintaan dibatalkan');
+      return ServerException('Request cancelled');
     case DioExceptionType.badCertificate:
-      return ServerException('Sertifikat keamanan tidak valid');
+      return ServerException('Invalid security certificate');
     case DioExceptionType.unknown:
-      return NetworkException('Terjadi kesalahan jaringan. Periksa koneksi internet Anda.');
+      return NetworkException('A network error occurred. Please check your internet connection.');
     default:
-      return ServerException('Terjadi kesalahan yang tidak diketahui');
+      return ServerException('An unexpected error occurred');
   }
 }

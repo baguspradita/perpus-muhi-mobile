@@ -194,7 +194,7 @@ class _RegisterPageState extends ConsumerState<RegisterPage>
                                     ],
                                     const SizedBox(height: AppSpacing.xxl),
                                     AppButton(
-                                      label: 'Buat Akun',
+                                      label: 'Create Account',
                                       isExpanded: true,
                                       isLoading: authState.isLoading,
                                       icon: Icons.person_add_alt_1_rounded,
@@ -240,7 +240,7 @@ class _RegisterPageState extends ConsumerState<RegisterPage>
         ),
         const SizedBox(height: AppSpacing.lg),
         Text(
-          'Buat Akun',
+          'Create Account',
           style: AppTypography.headlineLg.copyWith(
             fontWeight: FontWeight.w700,
             letterSpacing: -0.3,
@@ -250,7 +250,7 @@ class _RegisterPageState extends ConsumerState<RegisterPage>
         ),
         const SizedBox(height: AppSpacing.sm),
         Text(
-          'Bergabunglah dengan Perpustakaan Muhi untuk mengakses koleksi buku yang kaya',
+          'Join Muhi Library to access our rich collection of books',
           style: AppTypography.bodyLg.copyWith(
             color: AppColors.onSurfaceVariant,
             height: 1.6,
@@ -266,7 +266,7 @@ class _RegisterPageState extends ConsumerState<RegisterPage>
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Saya adalah',
+          'I am a',
           style: AppTypography.label.copyWith(color: AppColors.textSecondary),
         ),
         const SizedBox(height: AppSpacing.sm),
@@ -280,7 +280,7 @@ class _RegisterPageState extends ConsumerState<RegisterPage>
             children: [
               Expanded(
                 child: _RoleChip(
-                  label: 'Siswa',
+                  label: 'Student',
                   icon: Icons.school_rounded,
                   isSelected: _selectedRole == 'siswa',
                   onTap: () => setState(() => _selectedRole = 'siswa'),
@@ -289,7 +289,7 @@ class _RegisterPageState extends ConsumerState<RegisterPage>
               const SizedBox(width: AppSpacing.sm),
               Expanded(
                 child: _RoleChip(
-                  label: 'Guru',
+                  label: 'Teacher',
                   icon: Icons.person,
                   isSelected: _selectedRole == 'guru',
                   onTap: () => setState(() => _selectedRole = 'guru'),
@@ -307,16 +307,16 @@ class _RegisterPageState extends ConsumerState<RegisterPage>
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         AppTextField(
-          labelText: 'Nama Lengkap',
-          hintText: 'Masukkan nama lengkap',
+          labelText: 'Full Name',
+          hintText: 'Enter your full name',
           controller: _namaController,
           prefixIcon: const Icon(Icons.person, size: 20),
-          validator: (v) => Validators.required(v, fieldName: 'Nama'),
+          validator: (v) => Validators.required(v, fieldName: 'Full Name'),
         ),
         const SizedBox(height: AppSpacing.md),
         AppTextField(
           labelText: 'Email',
-          hintText: 'contoh@email.com',
+          hintText: 'example@email.com',
           controller: _emailController,
           keyboardType: TextInputType.emailAddress,
           prefixIcon: const Icon(Icons.email_outlined, size: 20),
@@ -324,8 +324,8 @@ class _RegisterPageState extends ConsumerState<RegisterPage>
         ),
         const SizedBox(height: AppSpacing.md),
         AppTextField(
-          labelText: 'Kata Sandi',
-          hintText: 'Minimal 8 karakter',
+          labelText: 'Password',
+          hintText: 'Minimum 8 characters',
           controller: _passwordController,
           obscureText: _isPasswordHidden,
           prefixIcon: const Icon(Icons.lock_rounded, size: 20),
@@ -343,8 +343,8 @@ class _RegisterPageState extends ConsumerState<RegisterPage>
         ),
         const SizedBox(height: AppSpacing.md),
         AppTextField(
-          labelText: 'Konfirmasi Kata Sandi',
-          hintText: 'Ulangi kata sandi',
+          labelText: 'Confirm Password',
+          hintText: 'Repeat password',
           controller: _passwordConfirmController,
           obscureText: _isPasswordConfirmHidden,
           prefixIcon: const Icon(Icons.lock_rounded, size: 20),
@@ -364,7 +364,7 @@ class _RegisterPageState extends ConsumerState<RegisterPage>
         ),
         const SizedBox(height: AppSpacing.md),
         AppTextField(
-          labelText: 'No. Telepon',
+          labelText: 'Phone Number',
           hintText: '0812xxxxxxx',
           controller: _noTelpController,
           keyboardType: TextInputType.phone,
@@ -373,22 +373,22 @@ class _RegisterPageState extends ConsumerState<RegisterPage>
         ),
         const SizedBox(height: AppSpacing.md),
         AppTextField(
-          labelText: 'Alamat',
-          hintText: 'Masukkan alamat lengkap',
+          labelText: 'Address',
+          hintText: 'Enter your full address',
           controller: _alamatController,
           maxLines: 2,
           prefixIcon: const Icon(Icons.location_on_outlined, size: 20),
-          validator: (v) => Validators.required(v, fieldName: 'Alamat'),
+          validator: (v) => Validators.required(v, fieldName: 'Address'),
         ),
         if (_selectedRole == 'siswa') ...[
           const SizedBox(height: AppSpacing.md),
           AppTextField(
-            labelText: 'NISN',
-            hintText: 'Masukkan NISN',
+            labelText: 'Student ID (NISN)',
+            hintText: 'Enter Student ID (NISN)',
             controller: _nisnController,
             keyboardType: TextInputType.number,
             prefixIcon: const Icon(Icons.badge_outlined, size: 20),
-            validator: (v) => Validators.numeric(v, fieldName: 'NISN'),
+            validator: (v) => Validators.numeric(v, fieldName: 'Student ID (NISN)'),
           ),
           const SizedBox(height: AppSpacing.md),
           if (_isLoadingJurusan)
@@ -400,8 +400,8 @@ class _RegisterPageState extends ConsumerState<RegisterPage>
             )
           else if (_jurusanList.isEmpty)
             AppTextField(
-              labelText: 'Jurusan',
-              hintText: 'Tidak ada data jurusan',
+              labelText: 'Major',
+              hintText: 'No major data',
               prefixIcon: const Icon(Icons.school_rounded, size: 20),
               enabled: false,
             )
@@ -409,7 +409,7 @@ class _RegisterPageState extends ConsumerState<RegisterPage>
             DropdownButtonFormField<int>(
               value: _selectedJurusanId,
               decoration: InputDecoration(
-                labelText: 'Jurusan',
+                labelText: 'Major',
                 prefixIcon: const Icon(Icons.school_rounded, size: 20),
                 border: OutlineInputBorder(borderRadius: AppRadius.rLg),
                 enabledBorder: OutlineInputBorder(
@@ -437,13 +437,13 @@ class _RegisterPageState extends ConsumerState<RegisterPage>
                   )
                   .toList(),
               onChanged: (v) => setState(() => _selectedJurusanId = v),
-              validator: (v) => v == null ? 'Silakan pilih jurusan' : null,
+              validator: (v) => v == null ? 'Please select a major' : null,
             ),
           const SizedBox(height: AppSpacing.md),
           DropdownButtonFormField<String>(
             value: _selectedKelas,
             decoration: InputDecoration(
-              labelText: 'Kelas',
+              labelText: 'Grade',
               prefixIcon: const Icon(Icons.class_outlined, size: 20),
               border: OutlineInputBorder(borderRadius: AppRadius.rLg),
               enabledBorder: OutlineInputBorder(
@@ -463,28 +463,28 @@ class _RegisterPageState extends ConsumerState<RegisterPage>
               ),
             ),
             items: const [
-              DropdownMenuItem(value: '10', child: Text('Kelas 10')),
-              DropdownMenuItem(value: '11', child: Text('Kelas 11')),
-              DropdownMenuItem(value: '12', child: Text('Kelas 12')),
+              DropdownMenuItem(value: '10', child: Text('Grade 10')),
+              DropdownMenuItem(value: '11', child: Text('Grade 11')),
+              DropdownMenuItem(value: '12', child: Text('Grade 12')),
             ],
             onChanged: (v) => setState(() => _selectedKelas = v),
-            validator: (v) => v == null ? 'Silakan pilih kelas' : null,
+            validator: (v) => v == null ? 'Please select a grade' : null,
           ),
         ],
         if (_selectedRole == 'guru') ...[
           const SizedBox(height: AppSpacing.md),
           AppTextField(
-            labelText: 'NIP',
-            hintText: 'Masukkan NIP',
+            labelText: 'Employee ID (NIP)',
+            hintText: 'Enter Employee ID (NIP)',
             controller: _nipController,
             keyboardType: TextInputType.number,
             prefixIcon: const Icon(Icons.badge_outlined, size: 20),
-            validator: (v) => Validators.numeric(v, fieldName: 'NIP'),
+            validator: (v) => Validators.numeric(v, fieldName: 'Employee ID (NIP)'),
           ),
           const SizedBox(height: AppSpacing.md),
           AppTextField(
-            labelText: 'Mata Pelajaran',
-            hintText: 'Masukkan mata pelajaran (opsional)',
+            labelText: 'Subject',
+            hintText: 'Enter subject (optional)',
             controller: _mapelController,
             prefixIcon: const Icon(Icons.menu_book, size: 20),
           ),
@@ -533,7 +533,7 @@ class _RegisterPageState extends ConsumerState<RegisterPage>
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
         Text(
-          'Sudah punya akun? ',
+          'Already have an account? ',
           style: AppTypography.bodyMedium.copyWith(
             color: AppColors.onSurfaceVariant,
           ),
@@ -549,7 +549,7 @@ class _RegisterPageState extends ConsumerState<RegisterPage>
             tapTargetSize: MaterialTapTargetSize.shrinkWrap,
           ),
           child: Text(
-            'Masuk',
+            'Sign In',
             style: AppTypography.bodyMedium.copyWith(
               color: AppColors.accent,
               fontWeight: FontWeight.w700,

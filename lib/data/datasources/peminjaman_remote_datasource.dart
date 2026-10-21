@@ -49,7 +49,7 @@ class PeminjamanRemoteDataSource {
         return PeminjamanEntity.fromJson(data['data'] as Map<String, dynamic>);
       }
 
-      throw ServerException('Data peminjaman tidak ditemukan');
+      throw ServerException('Loan data not found');
     } on DioException {
       rethrow;
     }

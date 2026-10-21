@@ -33,7 +33,7 @@ class BukuRepositoryImpl implements BukuRepository {
     } on AppException catch (e) {
       return Left(mapExceptionToFailure(e));
     } catch (e) {
-      return Left(ServerFailure('Terjadi kesalahan: ${e.toString()}'));
+      return Left(ServerFailure('An error occurred: ${e.toString()}'));
     }
   }
 
@@ -45,7 +45,7 @@ class BukuRepositoryImpl implements BukuRepository {
     } on AppException catch (e) {
       return Left(mapExceptionToFailure(e));
     } catch (e) {
-      return Left(ServerFailure('Terjadi kesalahan: ${e.toString()}'));
+      return Left(ServerFailure('An error occurred: ${e.toString()}'));
     }
   }
 
@@ -57,7 +57,7 @@ class BukuRepositoryImpl implements BukuRepository {
     } on AppException catch (e) {
       return Left(mapExceptionToFailure(e));
     } catch (e) {
-      return Left(ServerFailure('Terjadi kesalahan: ${e.toString()}'));
+      return Left(ServerFailure('An error occurred: ${e.toString()}'));
     }
   }
 
@@ -69,7 +69,7 @@ class BukuRepositoryImpl implements BukuRepository {
     } on AppException catch (e) {
       return Left(mapExceptionToFailure(e));
     } catch (e) {
-      return Left(ServerFailure('Terjadi kesalahan: ${e.toString()}'));
+      return Left(ServerFailure('An error occurred: ${e.toString()}'));
     }
   }
 
@@ -81,7 +81,7 @@ class BukuRepositoryImpl implements BukuRepository {
     } on AppException catch (e) {
       return Left(mapExceptionToFailure(e));
     } catch (e) {
-      return Left(ServerFailure('Terjadi kesalahan: ${e.toString()}'));
+      return Left(ServerFailure('An error occurred: ${e.toString()}'));
     }
   }
 
@@ -93,7 +93,7 @@ class BukuRepositoryImpl implements BukuRepository {
     } on AppException catch (e) {
       return Left(mapExceptionToFailure(e));
     } catch (e) {
-      return Left(ServerFailure('Terjadi kesalahan: ${e.toString()}'));
+      return Left(ServerFailure('An error occurred: ${e.toString()}'));
     }
   }
 
@@ -105,7 +105,7 @@ class BukuRepositoryImpl implements BukuRepository {
     } on AppException catch (e) {
       return Left(mapExceptionToFailure(e));
     } catch (e) {
-      return Left(ServerFailure('Terjadi kesalahan: ${e.toString()}'));
+      return Left(ServerFailure('An error occurred: ${e.toString()}'));
     }
   }
 }

@@ -36,7 +36,7 @@ class NotificationRemoteDataSource {
     } on DioException catch (e) {
       throw ServerException(_getErrorMessage(e));
     } catch (e) {
-      throw ServerException('Terjadi kesalahan: $e');
+      throw ServerException('An error occurred: $e');
     }
   }
 
@@ -90,8 +90,8 @@ class NotificationRemoteDataSource {
 
   String _getErrorMessage(DioException e) {
     if (e.response?.data is Map<String, dynamic>) {
-      return e.response?.data['message'] as String? ?? 'Terjadi kesalahan server';
+      return e.response?.data['message'] as String? ?? 'Server error occurred';
     }
-    return e.message ?? 'Terjadi kesalahan jaringan';
+    return e.message ?? 'Network error occurred';
   }
 }

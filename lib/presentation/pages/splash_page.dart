@@ -124,7 +124,7 @@ class _SplashPageState extends ConsumerState<SplashPage>
                         child: Column(
                           children: [
                             Text(
-                              'Perpustakaan Muhi',
+                              'Muhi Library',
                               textAlign: TextAlign.center,
                               style: AppTypography.displaySm.copyWith(
                                 color: Colors.white,
@@ -133,7 +133,7 @@ class _SplashPageState extends ConsumerState<SplashPage>
                             ),
                             const SizedBox(height: 6),
                             Text(
-                              'Sistem Manajemen Buku',
+                              'Book Management System',
                               textAlign: TextAlign.center,
                               style: AppTypography.bodySm.copyWith(
                                 color: Colors.white.withValues(alpha: 0.8),

@@ -49,8 +49,8 @@ class _RiwayatScreenState extends ConsumerState<RiwayatScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   PageHeader(
-                    title: 'Riwayat Peminjaman',
-                    subtitle: 'Lihat history peminjaman Anda',
+                    title: 'Loan History',
+                    subtitle: 'View your loan history',
                   ),
                   const SizedBox(height: AppSpacing.md),
                 ],
@@ -93,9 +93,9 @@ class _RiwayatScreenState extends ConsumerState<RiwayatScreen> {
         padding: const EdgeInsets.all(AppSpacing.lg),
         child: EmptyState(
           icon: Icons.error_outline,
-          title: 'Gagal Memuat Data',
+          title: 'Failed to Load Data',
           subtitle: error,
-          actionLabel: 'Coba Lagi',
+          actionLabel: 'Try Again',
           onAction: () {
             ref.read(peminjamanProvider.notifier).loadAllData();
           },
@@ -112,9 +112,9 @@ class _RiwayatScreenState extends ConsumerState<RiwayatScreen> {
             padding: const EdgeInsets.all(AppSpacing.lg),
             child: EmptyState(
               icon: Icons.history_outlined,
-              title: 'Belum Ada Riwayat',
-              subtitle: 'Riwayat peminjaman akan muncul di sini.',
-              actionLabel: 'Muat Ulang',
+              title: 'No Loan History',
+              subtitle: 'Loan history will appear here.',
+              actionLabel: 'Reload',
               onAction: () {
                 ref.read(peminjamanProvider.notifier).loadAllData();
               },
@@ -137,9 +137,15 @@ class _RiwayatScreenState extends ConsumerState<RiwayatScreen> {
         peminjaman.tglKembali != null;
 
     final detail = peminjaman.details.isNotEmpty ? peminjaman.details.first : null;
-    final judul = detail?.judulBuku ?? 'Buku Tidak Diketahui';
+    final judul = detail?.judulBuku ?? 'Unknown Book';
     final coverUrl = detail?.coverUrl;
     final bookId = detail?.bukuId ?? peminjaman.id;
+
+    final statusText = isReturned
+        ? 'Returned'
+        : (peminjaman.status.toLowerCase() == 'dipinjam'
+            ? 'Borrowed'
+            : peminjaman.status);
 
     return Container(
       margin: const EdgeInsets.symmetric(
@@ -196,7 +202,7 @@ class _RiwayatScreenState extends ConsumerState<RiwayatScreen> {
                     const SizedBox(height: AppSpacing.xs),
                     if (peminjaman.tglKembali != null) ...[
                       Text(
-                        'Dikembalikan: ${AppDateUtils.formatDate(DateTime.tryParse(peminjaman.tglKembali!) ?? DateTime.now())}',
+                        'Returned: ${AppDateUtils.formatDate(DateTime.tryParse(peminjaman.tglKembali!) ?? DateTime.now())}',
                         style: AppTypography.bodySm.copyWith(
                           color: AppColors.onSurfaceVariant,
                         ),
@@ -206,7 +212,7 @@ class _RiwayatScreenState extends ConsumerState<RiwayatScreen> {
                     Row(
                       children: [
                         AppBadge(
-                          text: isReturned ? 'Dikembalikan' : peminjaman.status,
+                          text: statusText,
                           variant: isReturned
                               ? AppBadgeVariant.success
                               : AppBadgeVariant.warning,
@@ -214,7 +220,7 @@ class _RiwayatScreenState extends ConsumerState<RiwayatScreen> {
                         if (peminjaman.denda != null && peminjaman.denda! > 0) ...[
                           const SizedBox(width: AppSpacing.sm),
                           Text(
-                            'Denda: ${_formatCurrency(peminjaman.denda!)}',
+                            'Fine: ${_formatCurrency(peminjaman.denda!)}',
                             style: AppTypography.bodySm.copyWith(
                               color: AppColors.danger,
                               fontWeight: FontWeight.w600,
@@ -229,7 +235,7 @@ class _RiwayatScreenState extends ConsumerState<RiwayatScreen> {
               IconButton(
                 onPressed: () => _showRiwayatDetail(context, peminjaman),
                 icon: const Icon(Icons.visibility_rounded),
-                tooltip: 'Lihat Detail',
+                tooltip: 'View Details',
               ),
             ],
           ),
@@ -248,30 +254,36 @@ class _RiwayatScreenState extends ConsumerState<RiwayatScreen> {
   }
 
   void _showRiwayatDetail(BuildContext context, PeminjamanEntity peminjaman) {
+    final statusText = peminjaman.status.toLowerCase() == 'dikembalikan' || peminjaman.tglKembali != null
+        ? 'Returned'
+        : (peminjaman.status.toLowerCase() == 'dipinjam'
+            ? 'Borrowed'
+            : peminjaman.status);
+
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: AppRadius.rMd),
-        title: const Text('Detail Riwayat'),
+        title: const Text('History Details'),
         content: SingleChildScrollView(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
               _buildDetailRow('ID', peminjaman.id.toString()),
-              _buildDetailRow('Peminjam', peminjaman.userName),
-              _buildDetailRow('Tanggal Pinjam',
+              _buildDetailRow('Borrower', peminjaman.userName),
+              _buildDetailRow('Borrow Date',
                   AppDateUtils.formatDate(DateTime.tryParse(peminjaman.tglPinjam) ?? DateTime.now())),
-              _buildDetailRow('Jatuh Tempo',
+              _buildDetailRow('Due Date',
                   AppDateUtils.formatDate(DateTime.tryParse(peminjaman.tglJatuhTempo) ?? DateTime.now())),
-              _buildDetailRow('Status', peminjaman.status),
+              _buildDetailRow('Status', statusText),
               if (peminjaman.tglKembali != null)
-                _buildDetailRow('Tanggal Kembali',
+                _buildDetailRow('Return Date',
                     AppDateUtils.formatDate(DateTime.tryParse(peminjaman.tglKembali!) ?? DateTime.now())),
               if (peminjaman.denda != null && peminjaman.denda! > 0)
-                _buildDetailRow('Denda', 'Rp ${peminjaman.denda}'),
+                _buildDetailRow('Fine', 'Rp ${peminjaman.denda}'),
               const SizedBox(height: AppSpacing.md),
-              Text('Detail Buku:', style: AppTypography.heading3.copyWith(fontSize: 14)),
+              Text('Book Details:', style: AppTypography.heading3.copyWith(fontSize: 14)),
               ...peminjaman.details.map(
                 (detail) => Padding(
                   padding: const EdgeInsets.only(top: AppSpacing.xs),
@@ -295,7 +307,7 @@ class _RiwayatScreenState extends ConsumerState<RiwayatScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Tutup'),
+            child: const Text('Close'),
           ),
         ],
       ),

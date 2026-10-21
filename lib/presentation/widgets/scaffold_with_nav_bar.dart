@@ -74,22 +74,22 @@ class _ScaffoldWithNavBarState extends State<ScaffoldWithNavBar> {
               NavigationDestination(
                 icon: Icon(Icons.home_outlined),
                 selectedIcon: Icon(Icons.home_outlined, color: AppColors.primary),
-                label: 'Beranda',
+                label: 'Home',
               ),
               NavigationDestination(
                 icon: Icon(Icons.menu_book),
                 selectedIcon: Icon(Icons.menu_book, color: AppColors.primary),
-                label: 'Katalog',
+                label: 'Catalog',
               ),
               NavigationDestination(
                 icon: Icon(Icons.assignment_outlined),
                 selectedIcon: Icon(Icons.assignment, color: AppColors.primary),
-                label: 'Pinjaman',
+                label: 'Loans',
               ),
               NavigationDestination(
                 icon: Icon(Icons.person),
                 selectedIcon: Icon(Icons.person, color: AppColors.primary),
-                label: 'Profil',
+                label: 'Profile',
               ),
             ],
           ),

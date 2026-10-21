@@ -19,7 +19,7 @@ class AuthRemoteDataSource {
       );
 
       final body = response.data;
-      if (body == null) throw ServerException('Response kosong dari server');
+      if (body == null) throw ServerException('Empty response from server');
 
       final success = body['success'] as bool? ?? false;
       if (!success) {
@@ -31,11 +31,11 @@ class AuthRemoteDataSource {
             statusCode: response.statusCode,
           );
         }
-        throw ServerException(body['message'] as String? ?? 'Gagal');
+        throw ServerException(body['message'] as String? ?? 'Failed');
       }
 
       final responseData = body['data'] as Map<String, dynamic>?;
-      if (responseData == null) throw ServerException('Data tidak ditemukan');
+      if (responseData == null) throw ServerException('Data not found');
 
       return AuthTokenEntity(
         accessToken: responseData['token'] as String? ?? '',
@@ -49,7 +49,7 @@ class AuthRemoteDataSource {
     } catch (e) {
       if (e is DioException) {
         final serverMessage = e.response?.data is Map ? e.response?.data['message'] as String? : null;
-        throw ServerException(serverMessage ?? 'Koneksi ke server gagal (${e.message ?? e.type.name})');
+        throw ServerException(serverMessage ?? 'Connection to server failed (${e.message ?? e.type.name})');
       }
       throw ServerException(e.toString());
     }
@@ -108,10 +108,10 @@ class AuthRemoteDataSource {
       );
 
       final body = response.data;
-      if (body == null) throw ServerException('Response kosong dari server');
+      if (body == null) throw ServerException('Empty response from server');
 
       final success = body['success'] as bool? ?? false;
-      if (!success) throw ServerException(body['message'] as String? ?? 'Gagal');
+      if (!success) throw ServerException(body['message'] as String? ?? 'Failed');
     } on ServerException {
       rethrow;
     } on DioException {

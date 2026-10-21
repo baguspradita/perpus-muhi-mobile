@@ -65,7 +65,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
-        title: const Text('Profil'),
+        title: const Text('Profile'),
         automaticallyImplyLeading: false,
         actions: [
           IconButton(
@@ -117,7 +117,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           ),
           const SizedBox(height: AppSpacing.md),
           Text(
-            user?.nama ?? 'Nama Pengguna',
+            user?.nama ?? 'User Name',
             style: AppTypography.headlineMd.copyWith(
               fontWeight: FontWeight.bold,
               fontSize: 22,
@@ -133,8 +133,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               const SizedBox(width: 6),
               Text(
                 user?.role == 'siswa'
-                    ? 'NIS: ${user?.nisn ?? ''}'
-                    : 'NIP: ${user?.nip ?? ''}',
+                    ? 'Student ID (NISN): ${user?.nisn ?? ''}'
+                    : 'Employee ID (NIP): ${user?.nip ?? ''}',
                 style: AppTypography.bodySm.copyWith(
                   color: AppColors.textSecondary,
                   fontWeight: FontWeight.w500,
@@ -150,7 +150,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               const SizedBox(width: 6),
               Text(
                 user?.role == 'siswa'
-                    ? 'Kelas ${user?.kelas ?? '-'}'
+                    ? 'Grade ${user?.kelas ?? '-'}'
                     : user?.mapel ?? _roleLabel(user?.role),
                 style: AppTypography.bodySm.copyWith(
                   color: AppColors.textSecondary,
@@ -205,7 +205,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        'Dipinjam',
+                        'Borrowed',
                         style: AppTypography.bodySmall.copyWith(
                           color: AppColors.textSecondary,
                           fontWeight: FontWeight.w500,
@@ -242,7 +242,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        'Riwayat',
+                        'History',
                         style: AppTypography.bodySmall.copyWith(
                           color: AppColors.textSecondary,
                           fontWeight: FontWeight.w500,
@@ -263,47 +263,47 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _buildSectionHeader('AKUN'),
+        _buildSectionHeader('ACCOUNT'),
         _buildMenuCard([
           _buildMenuRowItem(
             icon: Icons.person,
             iconBgColor: AppColors.accentContainer,
             iconColor: AppColors.accent,
-            title: 'Edit Profil',
+            title: 'Edit Profile',
             onTap: () => context.push(RouteNames.editProfile),
           ),
           _buildMenuRowItem(
             icon: Icons.lock_rounded,
             iconBgColor: AppColors.accentContainer,
             iconColor: AppColors.accent,
-            title: 'Ubah Password',
+            title: 'Change Password',
             onTap: () => context.push(RouteNames.changePassword),
           ),
           _buildMenuRowItem(
             icon: Icons.notifications_outlined,
             iconBgColor: AppColors.accentContainer,
             iconColor: AppColors.accent,
-            title: 'Pengaturan Notifikasi',
+            title: 'Notification Settings',
             onTap: () => context.push(RouteNames.notifications),
             showDivider: false,
             badgeCount: ref.watch(notificationProvider).unreadBadge,
           ),
         ]),
         const SizedBox(height: AppSpacing.lg),
-        _buildSectionHeader('INFORMASI'),
+        _buildSectionHeader('INFORMATION'),
         _buildMenuCard([
           _buildMenuRowItem(
             icon: Icons.info_outline,
             iconBgColor: AppColors.surfaceContainer,
             iconColor: AppColors.onSurfaceVariant,
-            title: 'Tentang Perpustakaan',
+            title: 'About Library',
             onTap: () => context.push(RouteNames.about),
           ),
           _buildMenuRowItem(
             icon: Icons.help_outline,
             iconBgColor: AppColors.surfaceContainer,
             iconColor: AppColors.onSurfaceVariant,
-            title: 'Bantuan / FAQ',
+            title: 'Help / FAQ',
             onTap: () => _showHelpBottomSheet(context),
             showDivider: false,
           ),
@@ -311,7 +311,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         const SizedBox(height: AppSpacing.lg),
         // Logout - danger tonal
         AppButton(
-          label: 'Keluar',
+          label: 'Log Out',
           type: AppButtonType.danger,
           icon: Icons.logout,
           isExpanded: true,
@@ -451,14 +451,14 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               ),
               const SizedBox(height: AppSpacing.md),
               Text(
-                'Pengaturan Akun',
+                'Account Settings',
                 style: AppTypography.heading3.copyWith(fontSize: 16),
               ),
             const SizedBox(height: AppSpacing.md),
             ListTile(
               leading: const Icon(Icons.logout, color: AppColors.error),
               title: Text(
-                'Keluar dari Akun',
+                'Log Out of Account',
                 style: AppTypography.bodyMedium.copyWith(
                   color: AppColors.error,
                   fontWeight: FontWeight.bold,
@@ -503,26 +503,26 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 ),
               ),
               const SizedBox(height: AppSpacing.md),
-              Text('Bantuan & FAQ', style: AppTypography.headlineMd),
+              Text('Help & FAQ', style: AppTypography.headlineMd),
             const SizedBox(height: AppSpacing.md),
             _buildFAQItem(
-              'Bagaimana cara meminjam buku?',
-              'Buka menu Katalog, pilih buku yang diinginkan, lalu tekan tombol Pinjam.',
+              'How do I borrow a book?',
+              'Open the Catalog menu, choose the desired book, then tap the Borrow button.',
             ),
             _buildFAQItem(
-              'Bagaimana cara mengembalikan buku?',
-              'Buka menu Pinjaman, pilih buku yang ingin dikembalikan, lalu tekan tombol Kembalikan.',
+              'How do I return a book?',
+              'Open the Loans menu, choose the book to return, then tap the Return Book button.',
             ),
             _buildFAQItem(
-              'Apakah ada denda keterlambatan?',
-              'Ya, denda akan dikenakan jika melewati batas waktu pengembalian. Hubungi petugas untuk informasi lebih lanjut.',
+              'Are there overdue fines?',
+              'Yes, fines will apply if the return deadline is exceeded. Contact a library staff member for more information.',
             ),
             const SizedBox(height: AppSpacing.md),
             SizedBox(
               width: double.infinity,
               child: OutlinedButton(
                 onPressed: () => Navigator.pop(context),
-                child: const Text('Tutup'),
+                child: const Text('Close'),
               ),
             ),
             const SizedBox(height: AppSpacing.md),
@@ -555,11 +555,11 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   String _roleLabel(String? role) {
     switch (role) {
       case 'siswa':
-        return 'Siswa';
+        return 'Student';
       case 'guru':
-        return 'Guru';
+        return 'Teacher';
       case 'petugas':
-        return 'Petugas';
+        return 'Staff';
       default:
         return role ?? '-';
     }
@@ -570,8 +570,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: AppRadius.rMd),
-        title: const Text('Konfirmasi'),
-        content: const Text('Apakah Anda yakin ingin keluar?'),
+        title: const Text('Confirmation'),
+        content: const Text('Are you sure you want to log out?'),
         actionsAlignment: MainAxisAlignment.center,
         actions: [
           Row(
@@ -579,7 +579,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               Expanded(
                 child: TextButton(
                   onPressed: () => Navigator.pop(ctx, false),
-                  child: const Text('Batal'),
+                  child: const Text('Cancel'),
                 ),
               ),
               const SizedBox(width: AppSpacing.md),
@@ -590,7 +590,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                     backgroundColor: AppColors.error,
                     foregroundColor: Colors.white,
                   ),
-                  child: const Text('Keluar'),
+                  child: const Text('Log Out'),
                 ),
               ),
             ],

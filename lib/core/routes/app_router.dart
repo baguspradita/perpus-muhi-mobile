@@ -126,7 +126,7 @@ GoRoute(
   ],
   errorBuilder: (context, state) => Scaffold(
     body: Center(
-      child: Text('Halaman tidak ditemukan: ${state.uri.toString()}'),
+      child: Text('Page not found: ${state.uri.toString()}'),
     ),
   ),
   );

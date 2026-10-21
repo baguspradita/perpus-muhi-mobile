@@ -13,7 +13,7 @@ class FaqScreen extends StatelessWidget {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: const Text('Bantuan & FAQ'),
+        title: const Text('Help & FAQ'),
         centerTitle: true,
         automaticallyImplyLeading: true,
       ),
@@ -38,7 +38,7 @@ class FaqScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: AppSpacing.sm),
                 Text(
-                  'Ada yang bisa kami bantu?',
+                  'How can we help you?',
                   style: AppTypography.headlineMd.copyWith(
                     color: AppColors.primary,
                   ),
@@ -50,57 +50,57 @@ class FaqScreen extends StatelessWidget {
           const SizedBox(height: AppSpacing.lg),
 
           // Peminjaman Section
-          _buildSectionTitle('PEMINJAMAN BUKU'),
+          _buildSectionTitle('BOOK LOANS'),
           const SizedBox(height: AppSpacing.sm),
           _buildExpandableTile(
-            'Bagaimana cara meminjam buku?',
-            'Buka menu Katalog, cari buku yang diinginkan, lalu tekan tombol "Pinjam" pada detail buku. Pastikan buku masih tersedia sebelum meminjam.',
+            'How do I borrow a book?',
+            'Go to the Catalog menu, find your desired book, then tap the "Borrow" button on the book details. Make sure the book is available before borrowing.',
           ),
           _buildExpandableTile(
-            'Berapa batas maksimal peminjaman?',
-            'Setiap siswa dapat meminjam maksimal 3 buku dalam waktu bersamaan dengan masa pinjaman 7 hari.',
+            'What is the maximum loan limit?',
+            'Each student can borrow up to 3 books at the same time for a period of 7 days.',
           ),
           _buildExpandableTile(
-            'Bagaimana cara mengembalikan buku?',
-            'Buka menu Pinjaman, pilih buku yang ingin dikembalikan, lalu tekan tombol "Kembalikan". Serahkan buku ke petugas perpustakaan.',
+            'How do I return a book?',
+            'Go to the Loans menu, select the book you want to return, then tap "Return". Hand the book over to library staff.',
           ),
 
           const SizedBox(height: AppSpacing.lg),
 
           // Denda Section
-          _buildSectionTitle('DENDA'),
+          _buildSectionTitle('FINES'),
           const SizedBox(height: AppSpacing.sm),
           _buildExpandableTile(
-            'Apakah ada denda keterlambatan?',
-            'Ya, denda sebesar Rp 1.000/hari akan dikenakan jika melewati batas waktu pengembalian. Hubungi petugas untuk informasi pembayaran denda.',
+            'Are there late return fines?',
+            'Yes, a fine of Rp 1,000/day will apply if books are returned past the due date. Contact staff for fine payment details.',
           ),
           _buildExpandableTile(
-            'Bagaimana cara membayar denda?',
-            'Hubungi petugas perpustakaan untuk melakukan pembayaran denda. Pembayaran dapat dilakukan secara tunai di perpustakaan.',
+            'How do I pay fines?',
+            'Contact library staff to pay fines. Payments can be made in cash at the library.',
           ),
 
           const SizedBox(height: AppSpacing.lg),
 
           // Akun Section
-          _buildSectionTitle('AKUN & PROFIL'),
+          _buildSectionTitle('ACCOUNT & PROFILE'),
           const SizedBox(height: AppSpacing.sm),
           _buildExpandableTile(
-            'Bagaimana cara mengubah password?',
-            'Buka menu Profil, pilih "Ubah Password", masukkan password lama dan password baru, lalu tekan simpan.',
+            'How do I change my password?',
+            'Go to the Profile menu, select "Change Password", enter your current password and new password, then tap save.',
           ),
           _buildExpandableTile(
-            'Data saya salah, bagaimana cara mengubahnya?',
-            'Buka menu Profil, pilih "Edit Profil", ubah data yang diperlukan, lalu tekan "Simpan Perubahan".',
+            'My data is incorrect, how do I change it?',
+            'Go to the Profile menu, select "Edit Profile", update the necessary details, then tap "Save Changes".',
           ),
           _buildExpandableTile(
-            'Lupa password, bagaimana cara reset?',
-            'Hubungi petugas perpustakaan atau admin sekolah untuk melakukan reset password akun Anda.',
+            'Forgot password, how do I reset it?',
+            'Contact library staff or the school admin to reset your account password.',
           ),
 
           const SizedBox(height: AppSpacing.lg),
 
           // Hubungi Section
-          _buildSectionTitle('HUBUNGI KAMI'),
+          _buildSectionTitle('CONTACT US'),
           const SizedBox(height: AppSpacing.sm),
           Container(
             width: double.infinity,
@@ -121,13 +121,13 @@ class FaqScreen extends StatelessWidget {
                 const SizedBox(height: AppSpacing.md),
                 _buildContactItem(
                   Icons.phone_outlined,
-                  'Telepon',
+                  'Phone',
                   '(021) 1234-5678',
                 ),
                 const SizedBox(height: AppSpacing.md),
                 _buildContactItem(
                   Icons.location_on_outlined,
-                  'Alamat',
+                  'Address',
                   'Jl. Pendidikan No. 1, Jakarta Selatan',
                 ),
               ],

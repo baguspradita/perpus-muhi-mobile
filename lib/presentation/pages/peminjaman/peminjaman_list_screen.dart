@@ -131,7 +131,7 @@ class _PeminjamanScreenState extends ConsumerState<PeminjamanScreen>
         backgroundColor: Colors.transparent,
         elevation: 0,
         scrolledUnderElevation: 0,
-        title: const Text('Pinjaman'),
+        title: const Text('Loans'),
         centerTitle: true,
         actions: [],
       ),
@@ -174,8 +174,8 @@ class _PeminjamanScreenState extends ConsumerState<PeminjamanScreen>
                 ),
                 dividerHeight: 0,
                 tabs: [
-                  Tab(text: 'Aktif ($activeCount)'),
-                  const Tab(text: 'Riwayat'),
+                  Tab(text: 'Active ($activeCount)'),
+                  const Tab(text: 'History'),
                 ],
               ),
             ),
@@ -200,7 +200,7 @@ class _PeminjamanScreenState extends ConsumerState<PeminjamanScreen>
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
           child: AppSearchBar(
-            hintText: 'Cari nama siswa atau buku...',
+            hintText: 'Search member name or book...',
             onChanged: (val) {
               setState(() {
                 _searchQuery = val;
@@ -229,7 +229,7 @@ class _PeminjamanScreenState extends ConsumerState<PeminjamanScreen>
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
           child: AppSearchBar(
-            hintText: 'Cari nama siswa atau buku...',
+            hintText: 'Search member name or book...',
             onChanged: (val) {
               setState(() {
                 _searchQuery = val;
@@ -271,9 +271,9 @@ class _PeminjamanScreenState extends ConsumerState<PeminjamanScreen>
           padding: const EdgeInsets.all(AppSpacing.md),
           child: EmptyState(
             icon: Icons.error_outline,
-            title: 'Gagal Memuat Data',
+            title: 'Failed to Load Data',
             subtitle: error,
-            actionLabel: 'Coba Lagi',
+            actionLabel: 'Try Again',
             onAction: () {
               ref.read(peminjamanProvider.notifier).loadAllData();
             },
@@ -306,12 +306,12 @@ class _PeminjamanScreenState extends ConsumerState<PeminjamanScreen>
             child: EmptyState(
               icon: Icons.history_outlined,
               title: _tabController.index == 0
-                  ? 'Belum Ada Pinjaman Aktif'
-                  : 'Belum Ada Riwayat',
+                  ? 'No Active Loans'
+                  : 'No Loan History',
               subtitle: _tabController.index == 0
-                  ? 'Pinjaman aktif Anda akan muncul di sini.'
-                  : 'Riwayat peminjaman Anda akan muncul di sini.',
-              actionLabel: 'Muat Ulang',
+                  ? 'Your active loans will appear here.'
+                  : 'Your loan history will appear here.',
+              actionLabel: 'Reload',
               onAction: () {
                 ref.read(peminjamanProvider.notifier).loadAllData();
               },
@@ -338,8 +338,8 @@ class _PeminjamanScreenState extends ConsumerState<PeminjamanScreen>
   Widget _buildPeminjamanCard(
       BuildContext context, PeminjamanEntity peminjaman) {
     final detail = peminjaman.details.isNotEmpty ? peminjaman.details.first : null;
-    final judul = detail?.judulBuku ?? 'Buku Tidak Diketahui';
-    final penulis = detail?.penulis ?? 'Penulis Tidak Diketahui';
+    final judul = detail?.judulBuku ?? 'Unknown Book';
+    final penulis = detail?.penulis ?? 'Unknown Author';
     final coverUrl = detail?.coverUrl;
     final bookId = detail?.bukuId ?? peminjaman.id;
 
@@ -427,7 +427,7 @@ class _PeminjamanScreenState extends ConsumerState<PeminjamanScreen>
                         ),
                         const SizedBox(height: AppSpacing.xs),
                         Text(
-                          penulis.isNotEmpty ? penulis : 'Penulis Tidak Diketahui',
+                          penulis.isNotEmpty ? penulis : 'Unknown Author',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: AppTypography.bodySm.copyWith(
@@ -440,13 +440,13 @@ class _PeminjamanScreenState extends ConsumerState<PeminjamanScreen>
                           children: [
                             Expanded(
                               child: _MetaDate(
-                                label: 'Pinjam',
+                                label: 'Borrowed',
                                 value: tglPinjamFormatted,
                               ),
                             ),
                             Expanded(
                               child: _MetaDate(
-                                label: isReturned ? 'Kembali' : 'Tempo',
+                                label: isReturned ? 'Returned' : 'Due',
                                 value: isReturned
                                     ? formatDateShort(peminjaman.tglKembali ?? '')
                                     : tglJatuhTempoFormatted,
@@ -458,7 +458,7 @@ class _PeminjamanScreenState extends ConsumerState<PeminjamanScreen>
                         if (isLate && !isReturned && denda > 0) ...[
                           const SizedBox(height: AppSpacing.xs),
                           Text(
-                            'Denda: ${_formatCurrency(denda)}',
+                            'Fine: ${_formatCurrency(denda)}',
                             style: AppTypography.bodySmall.copyWith(
                               color: AppColors.danger,
                               fontWeight: FontWeight.w700,
@@ -484,7 +484,7 @@ class _PeminjamanScreenState extends ConsumerState<PeminjamanScreen>
   ) {
     if (isReturned) {
       return AppBadge(
-        text: 'Dikembalikan',
+        text: 'Returned',
         variant: AppBadgeVariant.success,
         fontSize: 10,
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
@@ -492,7 +492,7 @@ class _PeminjamanScreenState extends ConsumerState<PeminjamanScreen>
     }
     if (isLate) {
       return AppBadge(
-        text: 'Terlambat',
+        text: 'Overdue',
         variant: AppBadgeVariant.danger,
         fontSize: 10,
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
@@ -503,15 +503,21 @@ class _PeminjamanScreenState extends ConsumerState<PeminjamanScreen>
       if (jatuh != null) {
         final diff = jatuh.difference(DateTime.now()).inDays;
         return AppBadge(
-          text: 'Sisa $diff Hari',
+          text: '$diff ${diff == 1 ? "Day" : "Days"} Left',
           variant: AppBadgeVariant.info,
           fontSize: 10,
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
         );
       }
     }
+    final statusText = switch (peminjaman.status.toLowerCase()) {
+      'dipinjam' => 'Borrowed',
+      'kembali' || 'dikembalikan' => 'Returned',
+      'terlambat' => 'Overdue',
+      _ => peminjaman.status,
+    };
     return AppBadge(
-      text: peminjaman.status,
+      text: statusText,
       variant: AppBadgeVariant.warning,
       fontSize: 10,
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
@@ -529,24 +535,31 @@ class _PeminjamanScreenState extends ConsumerState<PeminjamanScreen>
 
   void _showPeminjamanDetail(
       BuildContext context, PeminjamanEntity peminjaman) {
+    final statusText = switch (peminjaman.status.toLowerCase()) {
+      'dipinjam' => 'Borrowed',
+      'kembali' || 'dikembalikan' => 'Returned',
+      'terlambat' => 'Overdue',
+      _ => peminjaman.status,
+    };
+
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: AppRadius.rMd),
-        title: const Text('Detail Peminjaman'),
+        title: const Text('Loan Details'),
         content: SingleChildScrollView(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              _buildDetailRow('Peminjam', peminjaman.userName),
-              _buildDetailRow('Tanggal Pinjam', formatDate(peminjaman.tglPinjam)),
-              _buildDetailRow('Jatuh Tempo', formatDate(peminjaman.tglJatuhTempo)),
-              _buildDetailRow('Status', peminjaman.status),
+              _buildDetailRow('Borrower', peminjaman.userName),
+              _buildDetailRow('Borrow Date', formatDate(peminjaman.tglPinjam)),
+              _buildDetailRow('Due Date', formatDate(peminjaman.tglJatuhTempo)),
+              _buildDetailRow('Status', statusText),
               if (peminjaman.denda != null && peminjaman.denda! > 0)
-                _buildDetailRow('Denda', 'Rp ${peminjaman.denda}'),
+                _buildDetailRow('Fine', 'Rp ${peminjaman.denda}'),
               const SizedBox(height: AppSpacing.sm),
-              Text('Detail Buku:',
+              Text('Book Details:',
                   style: AppTypography.heading3.copyWith(fontSize: 14)),
               ...peminjaman.details.map(
                 (detail) => Padding(
@@ -570,8 +583,8 @@ class _PeminjamanScreenState extends ConsumerState<PeminjamanScreen>
                             Text(
                               detail.idEksamplar != null &&
                                       detail.idEksamplar!.isNotEmpty
-                                  ? 'No. Salinan: ${detail.idEksamplar}${detail.jumlah > 1 ? ' (x${detail.jumlah})' : ''}'
-                                  : 'Jumlah: x${detail.jumlah}',
+                                  ? 'Copy ID: ${detail.idEksamplar}${detail.jumlah > 1 ? ' (x${detail.jumlah})' : ''}'
+                                  : 'Quantity: x${detail.jumlah}',
                               style: AppTypography.labelSm.copyWith(
                                 color: AppColors.onSurfaceVariant,
                               ),
@@ -587,18 +600,19 @@ class _PeminjamanScreenState extends ConsumerState<PeminjamanScreen>
           ),
         ),
         actions: [
-          if (peminjaman.status.toLowerCase() != 'dikembalikan')
+          if (peminjaman.status.toLowerCase() != 'dikembalikan' &&
+              peminjaman.status.toLowerCase() != 'kembali')
             TextButton(
               onPressed: () {
                 showDialog(
                   context: context,
                   builder: (ctx) => AlertDialog(
-                    title: const Text('Konfirmasi'),
-                    content: const Text('Apakah Anda yakin ingin mengembalikan buku ini?'),
+                    title: const Text('Confirmation'),
+                    content: const Text('Are you sure you want to return this book?'),
                     actions: [
                       TextButton(
                         onPressed: () => Navigator.pop(ctx),
-                        child: const Text('Batal'),
+                        child: const Text('Cancel'),
                       ),
                       TextButton(
                         onPressed: () async {
@@ -613,21 +627,21 @@ class _PeminjamanScreenState extends ConsumerState<PeminjamanScreen>
                             if (error.isNotEmpty) {
                               ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error)));
                             } else {
-                              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Buku berhasil dikembalikan')));
+                              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Book successfully returned')));
                             }
                           }
                         },
-                        child: const Text('Ya'),
+                        child: const Text('Yes'),
                       ),
                     ],
                   ),
                 );
               },
-              child: const Text('Kembalikan', style: TextStyle(color: Colors.red)),
+              child: const Text('Return Book', style: TextStyle(color: Colors.red)),
             ),
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Tutup'),
+            child: const Text('Close'),
           ),
         ],
       ),
@@ -662,8 +676,8 @@ class _PeminjamanScreenState extends ConsumerState<PeminjamanScreen>
     try {
       final date = DateTime.parse(dateStr);
       final months = [
-        'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
-        'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
+        'January', 'February', 'March', 'April', 'May', 'June',
+        'July', 'August', 'September', 'October', 'November', 'December'
       ];
       return '${date.day} ${months[date.month - 1]} ${date.year}';
     } catch (e) {
@@ -676,8 +690,8 @@ class _PeminjamanScreenState extends ConsumerState<PeminjamanScreen>
     try {
       final date = DateTime.parse(dateStr);
       final shortMonths = [
-        'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun',
-        'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'
+        'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+        'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
       ];
       return '${date.day} ${shortMonths[date.month - 1]} ${date.year}';
     } catch (e) {

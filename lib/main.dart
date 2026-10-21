@@ -12,7 +12,7 @@ import 'presentation/providers/notification_provider.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await initializeDateFormatting('id_ID', null);
+  await initializeDateFormatting('en_US', null);
   await initDependencies();
   runApp(const MyApp());
 }
@@ -33,7 +33,7 @@ class MyApp extends StatelessWidget {
         builder: (context, ref, _) {
           final router = ref.watch(routerProvider);
           return MaterialApp.router(
-            title: 'Perpustakaan Muhi',
+            title: 'Muhi Library',
             theme: AppTheme.lightTheme,
             routerConfig: router,
             debugShowCheckedModeBanner: false,

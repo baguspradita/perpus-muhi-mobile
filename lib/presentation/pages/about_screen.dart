@@ -14,7 +14,7 @@ class AboutScreen extends StatelessWidget {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: const Text('Tentang Aplikasi'),
+        title: const Text('About Application'),
         centerTitle: true,
         automaticallyImplyLeading: true,
       ),
@@ -60,7 +60,7 @@ class AboutScreen extends StatelessWidget {
             ),
             const SizedBox(height: AppSpacing.lg),
             Text(
-              'Perpustakaan Muhi',
+              'Muhi Library',
               style: AppTypography.headlineLg,
             ),
             const SizedBox(height: AppSpacing.xs),
@@ -74,7 +74,7 @@ class AboutScreen extends StatelessWidget {
                 borderRadius: AppRadius.badge,
               ),
               child: Text(
-                'Versi 1.0.0',
+                'Version 1.0.0',
                 style: AppTypography.labelSm.copyWith(
                   color: AppColors.accent,
                   fontWeight: FontWeight.w700,
@@ -89,16 +89,16 @@ class AboutScreen extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Tentang',
+                    'About',
                     style: AppTypography.headlineMd,
                   ),
                   const SizedBox(height: AppSpacing.sm),
                   Text(
-                    'Perpustakaan Muhi adalah aplikasi mobile untuk '
-                    'sistem manajemen perpustakaan di SMK Muhi. '
-                    'Aplikasi ini memudahkan siswa dan guru dalam '
-                    'meminjam, mengembalikan, dan mengelola buku '
-                    'secara digital.',
+                    'Muhi Library is a mobile application for the '
+                    'library management system at SMK Muhi. '
+                    'This app enables students and teachers to '
+                    'borrow, return, and manage books '
+                    'digitally.',
                     style: AppTypography.bodyLg.copyWith(
                       color: AppColors.textSecondary,
                       height: 1.6,
@@ -115,29 +115,29 @@ class AboutScreen extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Fitur Utama',
+                    'Key Features',
                     style: AppTypography.headlineMd,
                   ),
                   const SizedBox(height: AppSpacing.md),
                   _buildFeatureItem(
                     Icons.search_rounded,
-                    'Katalog Buku',
-                    'Cari dan jelajahi koleksi buku perpustakaan',
+                    'Book Catalog',
+                    'Search and explore the library book collection',
                   ),
                   _buildFeatureItem(
                     Icons.menu_book,
-                    'Peminjaman',
-                    'Pinjam buku secara online dan kelola riwayat',
+                    'Loans',
+                    'Borrow books online and manage records',
                   ),
                   _buildFeatureItem(
                     Icons.history_outlined,
-                    'Riwayat',
-                    'Lihat riwayat peminjaman dan pengembalian',
+                    'History',
+                    'View borrowing and return history',
                   ),
                   _buildFeatureItem(
                     Icons.person,
-                    'Profil',
-                    'Kelola data profil dan identitas Anda',
+                    'Profile',
+                    'Manage your profile data and identity',
                   ),
                 ],
               ),
@@ -150,11 +150,11 @@ class AboutScreen extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Pengembang',
+                    'Developer',
                     style: AppTypography.headlineMd,
                   ),
                   const SizedBox(height: AppSpacing.sm),
-                  _buildInfoRow('Dikembangkan oleh', 'Tim IT SMK Muhi'),
+                  _buildInfoRow('Developed by', 'SMK Muhi IT Team'),
                   _buildInfoRow('Platform', 'Flutter (Cross-platform)'),
                   _buildInfoRow('Backend', 'Laravel REST API'),
                 ],
@@ -174,17 +174,17 @@ class AboutScreen extends StatelessWidget {
                   const SizedBox(height: AppSpacing.sm),
                   _buildLegalRow(
                     Icons.policy_outlined,
-                    'Kebijakan Privasi',
+                    'Privacy Policy',
                   ),
                   const Divider(height: AppSpacing.lg, thickness: 1),
                   _buildLegalRow(
                     Icons.description_outlined,
-                    'Syarat & Ketentuan',
+                    'Terms & Conditions',
                   ),
                   const Divider(height: AppSpacing.lg, thickness: 1),
                   _buildLegalRow(
                     Icons.contact_support_outlined,
-                    'Hubungi Kami',
+                    'Contact Us',
                   ),
                 ],
               ),
@@ -193,7 +193,7 @@ class AboutScreen extends StatelessWidget {
 
             // Copyright
             Text(
-              '© 2025 SMK Muhi. Hak Cipta Dilindungi.',
+              '© 2025 SMK Muhi. All Rights Reserved.',
               style: AppTypography.bodySm.copyWith(
                 color: AppColors.outline,
               ),

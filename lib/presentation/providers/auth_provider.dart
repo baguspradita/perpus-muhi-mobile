@@ -79,7 +79,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
             state = state.copyWith(
               isLoading: false,
               isAuthenticated: false,
-              errorMessage: 'Akun petugas tidak dapat mengakses aplikasi mobile. Silakan gunakan website admin.',
+              errorMessage: 'Staff accounts cannot access the mobile application. Please use the admin web portal.',
             );
             sl<LocalStorageService>().delete('access_token');
             success = true; // stop retrying
@@ -129,7 +129,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
           state = const AuthState(
             isLoading: false,
             isAuthenticated: false,
-            errorMessage: 'Akses tidak diizinkan: akun petugas tidak dapat menggunakan aplikasi mobile. Silakan gunakan website admin.',
+            errorMessage: 'Access denied: staff accounts cannot use the mobile application. Please use the admin web portal.',
           );
           return false;
         }
@@ -183,7 +183,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
           state = const AuthState(
             isLoading: false,
             isAuthenticated: false,
-            errorMessage: 'Akses tidak diizinkan: akun petugas tidak dapat mengakses aplikasi mobile. Silakan gunakan website admin.',
+            errorMessage: 'Access denied: staff accounts cannot access the mobile application. Please use the admin web portal.',
           );
           return false;
         }

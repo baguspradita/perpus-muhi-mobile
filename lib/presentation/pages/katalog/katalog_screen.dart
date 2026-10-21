@@ -112,7 +112,7 @@ class _KatalogScreenState extends ConsumerState<KatalogScreen> {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text('Katalog Buku', style: AppTypography.headlineLg),
+          Text('Book Catalog', style: AppTypography.headlineLg),
           Consumer(
             builder: (context, ref, _) {
               final unreadCount = ref.watch(notificationProvider).unreadBadge;
@@ -121,7 +121,7 @@ class _KatalogScreenState extends ConsumerState<KatalogScreen> {
                 children: [
                   IconButton(
                     icon: const Icon(Icons.notifications_outlined),
-                    tooltip: 'Notifikasi',
+                    tooltip: 'Notifications',
                     onPressed: () => context.push(RouteNames.notifications),
                   ),
                   if (unreadCount > 0)
@@ -171,7 +171,7 @@ class _KatalogScreenState extends ConsumerState<KatalogScreen> {
       child: Column(
         children: [
           AppSearchBar(
-            hintText: 'Cari buku, penulis, atau ISBN...',
+            hintText: 'Search books, authors, or ISBN...',
             onChanged: _onSearchChanged,
             onClear: () {
               _debounceTimer?.cancel();
@@ -222,7 +222,7 @@ class _KatalogScreenState extends ConsumerState<KatalogScreen> {
           ),
           const SizedBox(height: AppSpacing.md),
           Text(
-            'Memuat buku...',
+            'Loading books...',
             style: AppTypography.bodySm.copyWith(color: AppColors.outline),
           ),
         ],
@@ -256,9 +256,9 @@ class _KatalogScreenState extends ConsumerState<KatalogScreen> {
         padding: const EdgeInsets.all(AppSpacing.md),
         child: EmptyState(
           icon: Icons.error_outline,
-          title: 'Gagal Memuat Buku',
+          title: 'Failed to Load Books',
           subtitle: error,
-          actionLabel: 'Coba Lagi',
+          actionLabel: 'Try Again',
           onAction: () {
             ref.read(katalogProvider.notifier).loadData(
                   search: _currentSearch.isEmpty ? null : _currentSearch,
@@ -280,11 +280,11 @@ class _KatalogScreenState extends ConsumerState<KatalogScreen> {
             padding: const EdgeInsets.all(AppSpacing.md),
             child: EmptyState(
               icon: Icons.menu_book,
-              title: 'Belum Ada Buku',
+              title: 'No Books Available',
               subtitle: state.searchQuery.isNotEmpty
-                  ? 'Tidak ada buku yang cocok dengan "${state.searchQuery}"'
-                  : 'Data buku akan muncul di sini.',
-              actionLabel: state.searchQuery.isNotEmpty ? 'Hapus Filter' : 'Muat Ulang',
+                  ? 'No books found matching "${state.searchQuery}"'
+                  : 'Books will appear here.',
+              actionLabel: state.searchQuery.isNotEmpty ? 'Clear Filter' : 'Reload',
               onAction: () {
                 ref.read(katalogProvider.notifier).loadData(
                       search: null,
@@ -410,7 +410,7 @@ class _KatalogScreenState extends ConsumerState<KatalogScreen> {
                         borderRadius: AppRadius.badge,
                       ),
                       child: Text(
-                        isAvailable ? 'Tersedia' : 'Habis',
+                        isAvailable ? 'Available' : 'Out of Stock',
                         style: AppTypography.labelSm.copyWith(
                           color: isAvailable
                               ? AppColors.onSuccessContainer
@@ -472,7 +472,7 @@ class _KatalogScreenState extends ConsumerState<KatalogScreen> {
         ? CategoryItem.fromApiData(apiCategories)
         : const <CategoryItem>[];
 
-    return [const CategoryItem(label: 'Semua'), ...dynamicCategories];
+    return [const CategoryItem(label: 'All'), ...dynamicCategories];
   }
 
   int _resolveSelectedIndex(List<CategoryItem> categories) {

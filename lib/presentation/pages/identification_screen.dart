@@ -22,7 +22,7 @@ class IdentificationScreen extends ConsumerWidget {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: const Text('Identitas'),
+        title: const Text('Identification'),
         centerTitle: true,
         automaticallyImplyLeading: true,
       ),
@@ -46,7 +46,7 @@ class IdentificationScreen extends ConsumerWidget {
             ),
             const SizedBox(height: AppSpacing.sm),
             Text(
-              'Identitas Perpustakaan',
+              'Library ID',
               style: AppTypography.bodySm.copyWith(
                 color: AppColors.outline,
               ),
@@ -71,7 +71,7 @@ class IdentificationScreen extends ConsumerWidget {
               child: OutlinedButton.icon(
                 onPressed: () => context.push(RouteNames.editProfile),
                 icon: const Icon(Icons.edit_outlined, size: 18),
-                label: const Text('Edit Profil'),
+                label: const Text('Edit Profile'),
                 style: OutlinedButton.styleFrom(
                   padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
                   side: BorderSide(color: AppColors.primary),
@@ -105,7 +105,7 @@ class IdentificationScreen extends ConsumerWidget {
       child: Column(
         children: [
           Text(
-            'Kartu Identitas',
+            'Identity Card',
             style: AppTypography.headlineMd,
           ),
           const SizedBox(height: AppSpacing.md),
@@ -114,7 +114,7 @@ class IdentificationScreen extends ConsumerWidget {
           if (user?.nisn != null) ...[
             _buildIdentityRow(
               icon: Icons.badge_outlined,
-              label: 'NISN',
+              label: 'Student ID (NISN)',
               value: user!.nisn!,
               iconColor: AppColors.primary,
             ),
@@ -123,7 +123,7 @@ class IdentificationScreen extends ConsumerWidget {
           if (user?.nip != null) ...[
             _buildIdentityRow(
               icon: Icons.badge_outlined,
-              label: 'NIP',
+              label: 'Employee ID (NIP)',
               value: user!.nip!,
               iconColor: AppColors.primary,
             ),
@@ -134,7 +134,7 @@ class IdentificationScreen extends ConsumerWidget {
           if (user?.kelas != null && user?.kelas != 0) ...[
             _buildIdentityRow(
               icon: Icons.class_outlined,
-              label: 'Kelas',
+              label: 'Grade',
               value: user!.kelas!.toString(),
               iconColor: AppColors.primary,
             ),
@@ -143,7 +143,7 @@ class IdentificationScreen extends ConsumerWidget {
           if (user?.jurusan != null && user!.jurusan!.isNotEmpty) ...[
             _buildIdentityRow(
               icon: Icons.school_rounded,
-              label: 'Jurusan',
+              label: 'Major',
               value: user.jurusan!,
               iconColor: AppColors.primary,
             ),
@@ -154,7 +154,7 @@ class IdentificationScreen extends ConsumerWidget {
           if (user?.mapel != null && user!.mapel!.isNotEmpty) ...[
             _buildIdentityRow(
               icon: Icons.menu_book,
-              label: 'Mata Pelajaran',
+              label: 'Subject',
               value: user.mapel!,
               iconColor: AppColors.primary,
             ),
@@ -219,15 +219,15 @@ class IdentificationScreen extends ConsumerWidget {
 
     switch (role) {
       case 'siswa':
-        roleLabel = 'Siswa';
+        roleLabel = 'Student';
         variant = AppBadgeVariant.info;
         break;
       case 'guru':
-        roleLabel = 'Guru';
+        roleLabel = 'Teacher';
         variant = AppBadgeVariant.success;
         break;
       case 'petugas':
-        roleLabel = 'Petugas';
+        roleLabel = 'Staff';
         variant = AppBadgeVariant.warning;
         break;
       default:
@@ -278,16 +278,16 @@ class IdentificationScreen extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Informasi Lengkap',
+            'Complete Information',
             style: AppTypography.headlineMd,
           ),
           const SizedBox(height: AppSpacing.md),
           if (user?.email != null && user!.email.isNotEmpty)
             _buildInfoRow(Icons.email_outlined, 'Email', user.email),
           if (user?.noTelp != null && user!.noTelp!.isNotEmpty)
-            _buildInfoRow(Icons.phone_outlined, 'Telepon', user.noTelp!),
+            _buildInfoRow(Icons.phone_outlined, 'Phone', user.noTelp!),
           if (user?.alamat != null && user!.alamat!.isNotEmpty)
-            _buildInfoRow(Icons.location_on_outlined, 'Alamat', user.alamat!),
+            _buildInfoRow(Icons.location_on_outlined, 'Address', user.alamat!),
         ],
       ),
     );
@@ -350,7 +350,7 @@ class _BarcodeWidget extends StatelessWidget {
     return Column(
       children: [
         Text(
-          'Barcode Identitas',
+          'Identity Barcode',
           style: AppTypography.bodySm.copyWith(
             color: AppColors.outline,
           ),

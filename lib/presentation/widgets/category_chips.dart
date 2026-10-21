@@ -107,10 +107,10 @@ class CategoryItem {
 
   static List<CategoryItem> staticCategories() {
     return const [
-      CategoryItem(label: 'Semua'),
-      CategoryItem(label: 'Sains'),
-      CategoryItem(label: 'Fiksi'),
-      CategoryItem(label: 'Sejarah'),
+      CategoryItem(label: 'All'),
+      CategoryItem(label: 'Science'),
+      CategoryItem(label: 'Fiction'),
+      CategoryItem(label: 'History'),
     ];
   }
 
@@ -119,7 +119,7 @@ class CategoryItem {
       final nama =
           item['nama_kategori'] as String? ??
           item['nama_subjek'] as String? ??
-          'Lainnya';
+          'Other';
       return CategoryItem(id: item['id'] as int?, label: nama);
     }).toList();
   }

@@ -67,7 +67,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
           if (mounted) {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
-                content: Text('Gagal memperbarui profil: ${failure.message}'),
+                content: Text('Failed to update profile: ${failure.message}'),
                 backgroundColor: AppColors.error,
               ),
             );
@@ -78,7 +78,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
             ref.read(authNotifierProvider.notifier).updateUser(user);
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
-                content: const Text('Profil berhasil diperbarui'),
+                content: const Text('Profile updated successfully'),
                 backgroundColor: AppColors.success,
               ),
             );
@@ -90,7 +90,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Terjadi kesalahan: $e'),
+            content: Text('An error occurred: $e'),
             backgroundColor: AppColors.error,
           ),
         );
@@ -105,7 +105,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: const Text('Edit Profil'),
+        title: const Text('Edit Profile'),
         centerTitle: true,
         automaticallyImplyLeading: true,
       ),
@@ -179,19 +179,19 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
 
                     // Form fields
                     Text(
-                      'Informasi Pribadi',
+                      'Personal Information',
                       style: AppTypography.headlineMd,
                     ),
                     const SizedBox(height: AppSpacing.lg),
 
                     AppTextField(
-                      labelText: 'Nama Lengkap',
-                      hintText: 'Masukkan nama lengkap',
+                      labelText: 'Full Name',
+                      hintText: 'Enter full name',
                       controller: _namaController,
                       prefixIcon: const Icon(Icons.person, color: AppColors.outline),
                       validator: (value) {
                         if (value == null || value.trim().isEmpty) {
-                          return 'Nama tidak boleh kosong';
+                          return 'Name cannot be empty';
                         }
                         return null;
                       },
@@ -200,16 +200,16 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
 
                     AppTextField(
                       labelText: 'Email',
-                      hintText: 'Masukkan email',
+                      hintText: 'Enter email',
                       controller: _emailController,
                       keyboardType: TextInputType.emailAddress,
                       prefixIcon: const Icon(Icons.email_outlined, color: AppColors.outline),
                       validator: (value) {
                         if (value == null || value.trim().isEmpty) {
-                          return 'Email tidak boleh kosong';
+                          return 'Email cannot be empty';
                         }
                         if (!RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$').hasMatch(value)) {
-                          return 'Format email tidak valid';
+                          return 'Invalid email format';
                         }
                         return null;
                       },
@@ -217,8 +217,8 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                     const SizedBox(height: AppSpacing.md),
 
                     AppTextField(
-                      labelText: 'Nomor Telepon',
-                      hintText: 'Masukkan nomor telepon',
+                      labelText: 'Phone Number',
+                      hintText: 'Enter phone number',
                       controller: _noTelpController,
                       keyboardType: TextInputType.phone,
                       prefixIcon: const Icon(Icons.phone_outlined, color: AppColors.outline),
@@ -226,8 +226,8 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                     const SizedBox(height: AppSpacing.md),
 
                     AppTextField(
-                      labelText: 'Alamat',
-                      hintText: 'Masukkan alamat lengkap',
+                      labelText: 'Address',
+                      hintText: 'Enter full address',
                       controller: _alamatController,
                       prefixIcon: const Icon(Icons.location_on_outlined, color: AppColors.outline),
                       maxLines: 3,
@@ -269,7 +269,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
       child: SafeArea(
         top: false,
         child: AppButton(
-          label: _isLoading ? 'Menyimpan...' : 'Simpan Perubahan',
+          label: _isLoading ? 'Saving...' : 'Save Changes',
           onPressed: _saveProfile,
           isLoading: _isLoading,
           isExpanded: true,

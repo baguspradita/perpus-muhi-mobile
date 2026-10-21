@@ -85,7 +85,7 @@ class _AppSearchBarState extends State<AppSearchBar> {
         controller: _controller,
         focusNode: _focusNode,
         decoration: InputDecoration(
-          hintText: widget.hintText ?? 'Cari buku, penulis, atau ISBN...',
+          hintText: widget.hintText ?? 'Search books, authors, or ISBN...',
           hintStyle: AppTypography.bodyMd.copyWith(
             color: AppColors.onSurfaceVariant,
           ),

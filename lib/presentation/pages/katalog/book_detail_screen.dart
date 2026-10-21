@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:go_router/go_router.dart';
@@ -162,13 +162,13 @@ class _BookDetailScreenState extends ConsumerState<BookDetailScreen>
           const SizedBox(width: AppSpacing.sm),
           Expanded(
             child: Text(
-              'Gagal memuat detail lengkap: $message',
+              'Failed to load details: $message',
               style: AppTypography.bodyMedium.copyWith(color: AppColors.onErrorContainer),
             ),
           ),
           TextButton(
             onPressed: () => ref.read(bookDetailProvider(currentBook.id).notifier).loadBuku(currentBook.id),
-            child: Text('Coba Lagi', style: TextStyle(color: AppColors.error)),
+            child: Text('Try Again', style: TextStyle(color: AppColors.error)),
           ),
         ],
       ),
@@ -181,8 +181,8 @@ class _BookDetailScreenState extends ConsumerState<BookDetailScreen>
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           SectionHeader(
-            title: 'Buku Serupa',
-            actionLabel: 'Lihat Semua',
+            title: 'Related Books',
+            actionLabel: 'View All',
             onAction: () => context.push(RouteNames.katalog),
           ),
           const SizedBox(height: AppSpacing.sm),
@@ -208,8 +208,8 @@ class _BookDetailScreenState extends ConsumerState<BookDetailScreen>
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           SectionHeader(
-            title: 'Buku Serupa',
-            actionLabel: 'Coba Lagi',
+            title: 'Related Books',
+            actionLabel: 'Try Again',
             onAction: () => ref.read(relatedBooksProvider(currentBook.id).notifier).loadRelatedBooks(currentBook.id),
           ),
           const SizedBox(height: AppSpacing.sm),
@@ -237,8 +237,8 @@ class _BookDetailScreenState extends ConsumerState<BookDetailScreen>
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         SectionHeader(
-          title: 'Buku Serupa',
-          actionLabel: 'Lihat Semua',
+          title: 'Related Books',
+          actionLabel: 'View All',
           onAction: () => context.push(RouteNames.katalog),
         ),
         const SizedBox(height: AppSpacing.sm),
@@ -448,7 +448,7 @@ class _BookDetailScreenState extends ConsumerState<BookDetailScreen>
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text('Sinopsis', style: AppTypography.heading3),
+            Text('Synopsis', style: AppTypography.heading3),
             if (isLong)
               TextButton(
                 onPressed: () => setState(() => _isDescriptionExpanded = !_isDescriptionExpanded),
@@ -458,7 +458,7 @@ class _BookDetailScreenState extends ConsumerState<BookDetailScreen>
                   tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 ),
                 child: Text(
-                  _isDescriptionExpanded ? 'Tutup' : 'Baca selengkapnya',
+                  _isDescriptionExpanded ? 'Close' : 'Read more',
                   style: AppTypography.bodyMedium.copyWith(
                     color: AppColors.primary,
                     fontWeight: FontWeight.w600,
@@ -498,33 +498,33 @@ class _BookDetailScreenState extends ConsumerState<BookDetailScreen>
         children: [
           _DetailRow(
             icon: Icons.category_outlined,
-            label: 'Kategori',
+            label: 'Category',
             value: currentBook.namaKategori ?? '-',
           ),
           _DetailDivider(),
           _DetailRow(
             icon: Icons.business_outlined,
-            label: 'Penerbit',
+            label: 'Publisher',
             value: currentBook.penerbit,
           ),
           _DetailDivider(),
           _DetailRow(
             icon: Icons.calendar_today_outlined,
-            label: 'Tahun Terbit',
+            label: 'Publication Year',
             value: currentBook.tahunTerbit.toString(),
           ),
           if (currentBook.namaSubjek != null) ...[
             _DetailDivider(),
             _DetailRow(
               icon: Icons.subject_outlined,
-              label: 'Subjek',
+              label: 'Subject',
               value: currentBook.namaSubjek!,
             ),
           ],
           _DetailDivider(),
           _DetailRow(
             icon: Icons.location_on_outlined,
-            label: 'Lokasi',
+            label: 'Location',
             value: currentBook.namaLokasi ?? '-',
           ),
           _DetailDivider(),
@@ -544,12 +544,12 @@ class _BookDetailScreenState extends ConsumerState<BookDetailScreen>
 
   String _getStatusLabel() {
     if ((currentBook.stokTersedia ?? 0) > 0 && currentBook.status == 'aktif') {
-      return 'Tersedia (${currentBook.stokTersedia} salinan)';
+      return 'Available (${currentBook.stokTersedia} copies)';
     }
     if (currentBook.status != 'aktif') {
-      return 'Tidak Aktif';
+      return 'Inactive';
     }
-    return 'Habis';
+    return 'Out of Stock';
   }
 
   Color _getStatusColor() {
@@ -583,7 +583,7 @@ class _BookDetailScreenState extends ConsumerState<BookDetailScreen>
       child: SafeArea(
         top: false,
         child: AppButton(
-          label: 'Pinjam',
+          label: 'Borrow',
           type: AppButtonType.primary,
           isExpanded: true,
           icon: Icons.library_add_rounded,
@@ -614,7 +614,7 @@ class _BookDetailScreenState extends ConsumerState<BookDetailScreen>
             const SizedBox(width: AppSpacing.sm),
             Expanded(
               child: Text(
-                'Buku ini sedang tidak tersedia untuk dipinjam',
+                'This book is currently unavailable for borrowing',
                 style: AppTypography.bodyMedium.copyWith(
                   color: AppColors.onSurfaceVariant,
                 ),
@@ -631,7 +631,7 @@ class _BookDetailScreenState extends ConsumerState<BookDetailScreen>
     if (user == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: const Text('Silakan login terlebih dahulu'),
+          content: const Text('Please log in first'),
           behavior: SnackBarBehavior.floating,
           shape: RoundedRectangleBorder(borderRadius: AppRadius.rMd),
           backgroundColor: AppColors.error,
@@ -656,7 +656,7 @@ class _BookDetailScreenState extends ConsumerState<BookDetailScreen>
           return AlertDialog(
             shape: RoundedRectangleBorder(borderRadius: AppRadius.rLg),
             title: Text(
-              'Peminjaman "${currentBook.judul}"',
+              'Borrow "${currentBook.judul}"',
               maxLines: 3,
               overflow: TextOverflow.ellipsis,
             ),
@@ -665,7 +665,7 @@ class _BookDetailScreenState extends ConsumerState<BookDetailScreen>
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Tenggat Pengembalian',
+                  'Due Date',
                   style: AppTypography.labelMd.copyWith(color: AppColors.outline),
                 ),
                 const SizedBox(height: AppSpacing.xs),
@@ -678,7 +678,7 @@ class _BookDetailScreenState extends ConsumerState<BookDetailScreen>
                             initialDate: selectedDue,
                             firstDate: firstDue,
                             lastDate: today.add(const Duration(days: 7)),
-                            helpText: 'Pilih Tenggat Pengembalian',
+                            helpText: 'Select Due Date',
                           );
                           if (picked != null) {
                             setState(() => selectedDue = picked);
@@ -687,7 +687,7 @@ class _BookDetailScreenState extends ConsumerState<BookDetailScreen>
                   borderRadius: AppRadius.rMd,
                   child: Container(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.md,
+                       horizontal: AppSpacing.md,
                       vertical: AppSpacing.md,
                     ),
                     decoration: BoxDecoration(
@@ -705,7 +705,7 @@ class _BookDetailScreenState extends ConsumerState<BookDetailScreen>
                           ),
                         ),
                         Text(
-                          '($durasi hari)',
+                          '($durasi ${durasi == 1 ? "day" : "days"})',
                           style: AppTypography.bodySmall.copyWith(color: AppColors.primary),
                         ),
                       ],
@@ -714,7 +714,7 @@ class _BookDetailScreenState extends ConsumerState<BookDetailScreen>
                 ),
                 const SizedBox(height: AppSpacing.xs),
                 Text(
-                  'Maksimal 7 hari',
+                  'Maximum 7 days',
                   style: AppTypography.bodySmall.copyWith(color: AppColors.outline),
                 ),
               ],
@@ -726,7 +726,7 @@ class _BookDetailScreenState extends ConsumerState<BookDetailScreen>
                 children: [
                   Expanded(
                     child: AppButton(
-                      label: 'Batal',
+                      label: 'Cancel',
                       type: AppButtonType.outline,
                       onPressed: isBorrowing ? null : () => Navigator.pop(dialogContext),
                     ),
@@ -734,7 +734,7 @@ class _BookDetailScreenState extends ConsumerState<BookDetailScreen>
                   const SizedBox(width: AppSpacing.md),
                   Expanded(
                     child: AppButton(
-                      label: isBorrowing ? 'Memproses...' : 'Pinjam',
+                      label: isBorrowing ? 'Processing...' : 'Borrow',
                       type: AppButtonType.primary,
                       icon: isBorrowing ? null : Icons.library_add_rounded,
                       onPressed: isBorrowing
@@ -765,7 +765,7 @@ class _BookDetailScreenState extends ConsumerState<BookDetailScreen>
                                   content: Text(
                                     error.isNotEmpty
                                         ? error
-                                        : 'Peminjaman "${currentBook.judul}" berhasil!',
+                                        : 'Successfully borrowed "${currentBook.judul}"!',
                                   ),
                                   behavior: SnackBarBehavior.floating,
                                   shape: RoundedRectangleBorder(borderRadius: AppRadius.rMd),
@@ -788,7 +788,7 @@ class _BookDetailScreenState extends ConsumerState<BookDetailScreen>
   void _toggleBookmark() {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: const Text('Buku disimpan ke wishlist'),
+        content: const Text('Book saved to wishlist'),
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(borderRadius: AppRadius.rMd),
         backgroundColor: AppColors.primary,
@@ -800,7 +800,7 @@ class _BookDetailScreenState extends ConsumerState<BookDetailScreen>
     // Navigate to katalog with author filter
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text('Filter penulis: $author'),
+        content: Text('Filter author: $author'),
         behavior: SnackBarBehavior.floating,
       ),
     );
@@ -809,7 +809,7 @@ class _BookDetailScreenState extends ConsumerState<BookDetailScreen>
   void _filterByCategory(String category) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text('Filter kategori: $category'),
+        content: Text('Filter category: $category'),
         behavior: SnackBarBehavior.floating,
       ),
     );

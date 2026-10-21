@@ -60,7 +60,7 @@ class AuthRepositoryImpl implements AuthRepository {
     } on NetworkException catch (e) {
       return Left(NetworkFailure(e.message));
     } catch (e) {
-      return Left(ServerFailure('Terjadi kesalahan yang tidak diketahui: $e'));
+      return Left(ServerFailure('An unexpected error occurred: $e'));
     }
   }
 
@@ -87,7 +87,7 @@ class AuthRepositoryImpl implements AuthRepository {
     } on NetworkException catch (e) {
       return Left(NetworkFailure(e.message));
     } catch (e) {
-      return Left(ServerFailure('Terjadi kesalahan yang tidak diketahui: $e'));
+      return Left(ServerFailure('An unexpected error occurred: $e'));
     }
   }
 
@@ -107,7 +107,7 @@ class AuthRepositoryImpl implements AuthRepository {
       return const Right(null);
     } catch (e) {
       await _localStorageService.delete('access_token');
-      return Left(ServerFailure('Terjadi kesalahan yang tidak diketahui: $e'));
+      return Left(ServerFailure('An unexpected error occurred: $e'));
     }
   }
 
@@ -117,7 +117,7 @@ class AuthRepositoryImpl implements AuthRepository {
       final userModel = await _remoteDataSource.getCurrentUser();
 
       if (userModel == null) {
-        return Left(UnauthorizedFailure('User tidak ditemukan'));
+        return Left(UnauthorizedFailure('User not found'));
       }
 
       return Right(userModel);
@@ -129,7 +129,7 @@ class AuthRepositoryImpl implements AuthRepository {
     } on NetworkException catch (e) {
       return Left(NetworkFailure(e.message));
     } catch (e) {
-      return Left(ServerFailure('Terjadi kesalahan yang tidak diketahui: $e'));
+      return Left(ServerFailure('An unexpected error occurred: $e'));
     }
   }
 }

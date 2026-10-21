@@ -54,7 +54,7 @@ class _HomePageState extends ConsumerState<HomePage> {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: const Text('Beranda'),
+        title: const Text('Home'),
         automaticallyImplyLeading: false,
         elevation: 0,
         scrolledUnderElevation: 0,
@@ -68,7 +68,7 @@ class _HomePageState extends ConsumerState<HomePage> {
                 children: [
                   IconButton(
                     icon: const Icon(Icons.notifications_outlined),
-                    tooltip: 'Notifikasi',
+                    tooltip: 'Notifications',
                     onPressed: () => context.push(RouteNames.notifications),
                   ),
                   if (unreadCount > 0)
@@ -132,10 +132,10 @@ class _HomePageState extends ConsumerState<HomePage> {
   ) {
     final hour = DateTime.now().hour;
     final greeting = switch (hour) {
-      < 11 => 'Selamat pagi',
-      < 15 => 'Selamat siang',
-      < 18 => 'Selamat sore',
-      _ => 'Selamat malam',
+      < 12 => 'Good morning',
+      < 17 => 'Good afternoon',
+      < 21 => 'Good evening',
+      _ => 'Good night',
     };
 
     return Container(
@@ -187,7 +187,7 @@ class _HomePageState extends ConsumerState<HomePage> {
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          user?.nama ?? 'Pengguna',
+                          user?.nama ?? 'User',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: AppTypography.headlineLg.copyWith(
@@ -218,11 +218,11 @@ class _HomePageState extends ConsumerState<HomePage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Ringkasan', style: AppTypography.headlineMd),
+        Text('Overview', style: AppTypography.headlineMd),
         const SizedBox(height: AppSpacing.md),
         // Wide card
         StatCard(
-          title: 'Buku Tersedia',
+          title: 'Available Books',
           value: (d?.totalBuku ?? 0).toString(),
           icon: Icons.menu_book,
           iconColor: AppColors.primary,
@@ -235,7 +235,7 @@ class _HomePageState extends ConsumerState<HomePage> {
           children: [
             Expanded(
               child: StatCard(
-                title: 'Dipinjam',
+                title: 'Borrowed',
                 value: (d?.peminjamanAktif ?? 0).toString(),
                 icon: Icons.menu_book,
                 iconColor: AppColors.primary,
@@ -245,7 +245,7 @@ class _HomePageState extends ConsumerState<HomePage> {
             const SizedBox(width: AppSpacing.md),
             Expanded(
               child: StatCard(
-                title: 'Terlambat',
+                title: 'Overdue',
                 value: (d?.peminjamanTerlambat ?? 0).toString(),
                 icon: Icons.warning_amber,
                 iconColor: AppColors.danger,
@@ -295,25 +295,25 @@ class _HomePageState extends ConsumerState<HomePage> {
 
     final sections = [
       buildSection(
-        title: 'Rekomendasi',
+        title: 'Recommendations',
         books: state.rekomendasiBuku,
         emptyIcon: Icons.recommend_outlined,
-        emptyTitle: 'Belum Ada Rekomendasi',
-        emptySubtitle: 'Rekomendasi akan muncul berdasarkan minat baca Anda.',
+        emptyTitle: 'No Recommendations Yet',
+        emptySubtitle: 'Recommendations will appear based on your reading interests.',
       ),
       buildSection(
-        title: 'Buku Baru',
+        title: 'New Books',
         books: state.bukuBaru,
         emptyIcon: Icons.new_releases_outlined,
-        emptyTitle: 'Belum Ada Buku Baru',
-        emptySubtitle: 'Buku terbaru akan muncul di sini.',
+        emptyTitle: 'No New Books Yet',
+        emptySubtitle: 'The latest books will appear here.',
       ),
       buildSection(
-        title: 'Populer Bulan Ini',
+        title: 'Popular This Month',
         books: state.bukuPopuler,
         emptyIcon: Icons.trending_up_outlined,
-        emptyTitle: 'Belum Ada Data Populer',
-        emptySubtitle: 'Buku paling banyak dibaca akan muncul di sini.',
+        emptyTitle: 'No Popular Books Yet',
+        emptySubtitle: 'The most read books will appear here.',
       ),
     ];
 
@@ -338,7 +338,7 @@ Widget _buildHorizontalBookSection(
       children: [
         SectionHeader(
           title: section.title,
-          actionLabel: 'Lihat Semua',
+          actionLabel: 'View All',
           onAction: () => context.push(RouteNames.katalog),
         ),
         const SizedBox(height: AppSpacing.sm),

@@ -197,7 +197,7 @@ class _BookCardState extends State<BookCard> {
                     if (widget.dueDate != null) ...[
                       const SizedBox(height: AppSpacing.xs),
                       Text(
-                        'Tempo: ${widget.dueDate}',
+                        'Due: ${widget.dueDate}',
                         style: AppTypography.bodySmall.copyWith(
                           color: AppColors.onSurfaceVariant,
                         ),
@@ -207,9 +207,9 @@ class _BookCardState extends State<BookCard> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        if (widget.loanStatus == 'Dipinjam Saya')
+                        if (widget.loanStatus == 'Dipinjam Saya' || widget.loanStatus == 'Borrowed by Me')
                           AppBadge(
-                            text: widget.loanStatus!,
+                            text: 'Borrowed by Me',
                             variant: AppBadgeVariant.info,
                           )
                         else if (widget.loanStatus != null)
@@ -219,7 +219,7 @@ class _BookCardState extends State<BookCard> {
                           )
                         else
                           AppBadge(
-                            text: widget.isAvailable ? 'Tersedia' : 'Habis',
+                            text: widget.isAvailable ? 'Available' : 'Out of Stock',
                             variant: widget.isAvailable
                                 ? AppBadgeVariant.success
                                 : AppBadgeVariant.danger,
@@ -245,17 +245,17 @@ class _BookCardState extends State<BookCard> {
     String text;
     AppBadgeVariant variant;
 
-    if (widget.loanStatus == 'Dipinjam Saya') {
-      text = widget.loanStatus!;
+    if (widget.loanStatus == 'Dipinjam Saya' || widget.loanStatus == 'Borrowed by Me') {
+      text = 'Borrowed by Me';
       variant = AppBadgeVariant.info;
     } else if (widget.loanStatus != null) {
       text = widget.loanStatus!;
       variant = AppBadgeVariant.warning;
     } else if (widget.isAvailable) {
-      text = 'Tersedia';
+      text = 'Available';
       variant = AppBadgeVariant.success;
     } else {
-      text = 'Habis';
+      text = 'Out of Stock';
       variant = AppBadgeVariant.danger;
     }
 

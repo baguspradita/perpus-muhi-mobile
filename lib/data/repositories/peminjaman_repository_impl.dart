@@ -26,7 +26,7 @@ class PeminjamanRepositoryImpl implements PeminjamanRepository {
     } on AppException catch (e) {
       return Left(mapExceptionToFailure(e));
     } catch (e) {
-      return Left(ServerFailure('Terjadi kesalahan: ${e.toString()}'));
+      return Left(ServerFailure('An error occurred: ${e.toString()}'));
     }
   }
 
@@ -38,7 +38,7 @@ class PeminjamanRepositoryImpl implements PeminjamanRepository {
     } on AppException catch (e) {
       return Left(mapExceptionToFailure(e));
     } catch (e) {
-      return Left(ServerFailure('Terjadi kesalahan: ${e.toString()}'));
+      return Left(ServerFailure('An error occurred: ${e.toString()}'));
     }
   }
 
@@ -54,7 +54,7 @@ class PeminjamanRepositoryImpl implements PeminjamanRepository {
     } on AppException catch (e) {
       return Left(mapExceptionToFailure(e));
     } catch (e) {
-      return Left(ServerFailure('Terjadi kesalahan: ${e.toString()}'));
+      return Left(ServerFailure('An error occurred: ${e.toString()}'));
     }
   }
 
@@ -66,7 +66,7 @@ class PeminjamanRepositoryImpl implements PeminjamanRepository {
     } on AppException catch (e) {
       return Left(mapExceptionToFailure(e));
     } catch (e) {
-      return Left(ServerFailure('Terjadi kesalahan: ${e.toString()}'));
+      return Left(ServerFailure('An error occurred: ${e.toString()}'));
     }
   }
 
@@ -83,7 +83,7 @@ class PeminjamanRepositoryImpl implements PeminjamanRepository {
     } on AppException catch (e) {
       return Left(mapExceptionToFailure(e));
     } catch (e) {
-      return Left(ServerFailure('Terjadi kesalahan: ${e.toString()}'));
+      return Left(ServerFailure('An error occurred: ${e.toString()}'));
     }
   }
 
@@ -95,7 +95,7 @@ class PeminjamanRepositoryImpl implements PeminjamanRepository {
     } on AppException catch (e) {
       return Left(mapExceptionToFailure(e));
     } catch (e) {
-      return Left(ServerFailure('Terjadi kesalahan: ${e.toString()}'));
+      return Left(ServerFailure('An error occurred: ${e.toString()}'));
     }
   }
 }

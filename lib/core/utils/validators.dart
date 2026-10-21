@@ -1,63 +1,63 @@
 class Validators {
   static String? email(String? value) {
     if (value == null || value.isEmpty) {
-      return 'Email wajib diisi';
+      return 'Email is required';
     }
     final emailRegExp = RegExp(r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$');
     if (!emailRegExp.hasMatch(value)) {
-      return 'Format email tidak valid';
+      return 'Invalid email format';
     }
     return null;
   }
 
   static String? password(String? value) {
     if (value == null || value.isEmpty) {
-      return 'Password wajib diisi';
+      return 'Password is required';
     }
     if (value.length < 8) {
-      return 'Password minimal 8 karakter';
+      return 'Password must be at least 8 characters';
     }
     return null;
   }
 
-  static String? required(String? value, {String fieldName = 'Field ini'}) {
+  static String? required(String? value, {String fieldName = 'This field'}) {
     if (value == null || value.isEmpty) {
-      return '$fieldName wajib diisi';
+      return '$fieldName is required';
     }
     return null;
   }
 
   static String? phone(String? value) {
     if (value == null || value.isEmpty) {
-      return 'Nomor telepon wajib diisi';
+      return 'Phone number is required';
     }
     final phoneRegExp = RegExp(r'^[0-9]+$');
     if (!phoneRegExp.hasMatch(value)) {
-      return 'Nomor telepon hanya boleh angka';
+      return 'Phone number must contain only numbers';
     }
     if (value.length < 10 || value.length > 15) {
-      return 'Nomor telepon harus 10-15 digit';
+      return 'Phone number must be 10-15 digits';
     }
     return null;
   }
 
-  static String? numeric(String? value, {String fieldName = 'Field ini'}) {
+  static String? numeric(String? value, {String fieldName = 'This field'}) {
     if (value == null || value.isEmpty) {
-      return '$fieldName wajib diisi';
+      return '$fieldName is required';
     }
     final numericRegExp = RegExp(r'^[0-9]+$');
     if (!numericRegExp.hasMatch(value)) {
-      return '$fieldName hanya boleh angka';
+      return '$fieldName must contain only numbers';
     }
     return null;
   }
 
   static String? confirmPassword(String? value, String password) {
     if (value == null || value.isEmpty) {
-      return 'Konfirmasi password wajib diisi';
+      return 'Password confirmation is required';
     }
     if (value != password) {
-      return 'Password tidak cocok';
+      return 'Passwords do not match';
     }
     return null;
   }

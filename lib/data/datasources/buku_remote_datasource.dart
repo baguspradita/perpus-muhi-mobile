@@ -52,7 +52,7 @@ class BukuRemoteDataSource {
         return BukuEntity.fromJson(data['data'] as Map<String, dynamic>);
       }
 
-      throw ServerException('Data buku tidak ditemukan');
+      throw ServerException('Book data not found');
     } on DioException {
       rethrow;
     }

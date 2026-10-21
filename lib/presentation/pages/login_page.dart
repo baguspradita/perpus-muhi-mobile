@@ -171,7 +171,7 @@ class _LoginPageState extends ConsumerState<LoginPage>
         ),
         const SizedBox(height: AppSpacing.lg),
         Text(
-          'Selamat Datang',
+          'Welcome',
           style: AppTypography.headlineLg.copyWith(
             fontWeight: FontWeight.w700,
             letterSpacing: -0.3,
@@ -181,7 +181,7 @@ class _LoginPageState extends ConsumerState<LoginPage>
         ),
         const SizedBox(height: AppSpacing.sm),
         Text(
-          'Masuk ke Perpustakaan Muhi',
+          'Sign in to Muhi Library',
           style: AppTypography.bodyLg.copyWith(
             color: AppColors.onSurfaceVariant,
             height: 1.6,
@@ -198,7 +198,7 @@ class _LoginPageState extends ConsumerState<LoginPage>
       children: [
         AppTextField(
           labelText: 'Email',
-          hintText: 'nama@email.com',
+          hintText: 'name@email.com',
           controller: _emailController,
           keyboardType: TextInputType.emailAddress,
           prefixIcon: const Icon(Icons.email_outlined, size: 20),
@@ -206,8 +206,8 @@ class _LoginPageState extends ConsumerState<LoginPage>
         ),
         const SizedBox(height: AppSpacing.md),
         AppTextField(
-          labelText: 'Kata Sandi',
-          hintText: 'Masukkan kata sandi',
+          labelText: 'Password',
+          hintText: 'Enter your password',
           controller: _passwordController,
           obscureText: _isPasswordHidden,
           prefixIcon: const Icon(Icons.lock_rounded, size: 20),
@@ -230,7 +230,7 @@ class _LoginPageState extends ConsumerState<LoginPage>
         ],
         const SizedBox(height: AppSpacing.xl),
         AppButton(
-          label: 'Masuk',
+          label: 'Sign In',
           isExpanded: true,
           isLoading: authState.isLoading,
           onPressed: _login,
@@ -279,7 +279,7 @@ class _LoginPageState extends ConsumerState<LoginPage>
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
         Text(
-          'Belum punya akun? ',
+          "Don't have an account? ",
           style: AppTypography.bodyMedium.copyWith(
             color: AppColors.onSurfaceVariant,
           ),
@@ -295,7 +295,7 @@ class _LoginPageState extends ConsumerState<LoginPage>
             tapTargetSize: MaterialTapTargetSize.shrinkWrap,
           ),
           child: Text(
-            'Daftar Sekarang',
+            'Register Now',
             style: AppTypography.bodyMedium.copyWith(
               color: AppColors.accent,
               fontWeight: FontWeight.w700,

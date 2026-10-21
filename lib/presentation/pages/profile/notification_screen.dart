@@ -59,7 +59,7 @@ class _NotificationScreenState extends ConsumerState<NotificationScreen> {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: const Text('Notifikasi'),
+        title: const Text('Notifications'),
         centerTitle: true,
         automaticallyImplyLeading: true,
         actions: [
@@ -67,7 +67,7 @@ class _NotificationScreenState extends ConsumerState<NotificationScreen> {
             TextButton.icon(
               onPressed: () => notifier.markAllAsRead(),
               icon: const Icon(Icons.done_all, size: 18),
-              label: const Text('Tandai Semua Dibaca'),
+              label: const Text('Mark All as Read'),
               style: TextButton.styleFrom(
                 foregroundColor: AppColors.primary,
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
@@ -109,9 +109,9 @@ class _NotificationScreenState extends ConsumerState<NotificationScreen> {
         padding: const EdgeInsets.all(AppSpacing.lg),
         child: EmptyState(
           icon: Icons.error_outline,
-          title: 'Gagal Memuat Notifikasi',
+          title: 'Failed to Load Notifications',
           subtitle: message,
-          actionLabel: 'Coba Lagi',
+          actionLabel: 'Try Again',
           onAction: () =>
               ref.read(notificationProvider.notifier).loadNotifications(refresh: true),
         ),
@@ -125,8 +125,8 @@ class _NotificationScreenState extends ConsumerState<NotificationScreen> {
         padding: const EdgeInsets.all(AppSpacing.lg),
         child: EmptyState(
           icon: Icons.notifications_outlined,
-          title: 'Belum Ada Notifikasi',
-          subtitle: 'Notifikasi akan muncul di sini ketika ada aktivitas baru',
+          title: 'No Notifications Yet',
+          subtitle: 'Notifications will appear here when there is new activity',
         ),
       ),
     );
@@ -177,7 +177,7 @@ class _NotificationScreenState extends ConsumerState<NotificationScreen> {
       context.push(target);
     } catch (e) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Gagal membuka halaman: $e')),
+        SnackBar(content: Text('Failed to open page: $e')),
       );
     }
   }
@@ -288,7 +288,7 @@ class _NotificationItem extends StatelessWidget {
                   IconButton(
                     onPressed: onMarkAsRead,
                     icon: Icon(Icons.check_circle, color: color, size: 20),
-                    tooltip: 'Tandai Sudah Dibaca',
+                    tooltip: 'Mark as Read',
                     constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
                     padding: EdgeInsets.zero,
                   ),
