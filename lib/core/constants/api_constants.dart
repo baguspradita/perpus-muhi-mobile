@@ -1,32 +1,18 @@
-import 'package:flutter/foundation.dart' show kIsWeb;
-
 abstract class ApiConstants {
-  // Dapat di-override saat running: flutter run --dart-define=API_HOST=192.168.1.6
-  static const String _customHost = String.fromEnvironment('API_HOST');
-  static const int _customPort = int.fromEnvironment('API_PORT', defaultValue: 8000);
+  static const String _defaultHostUrl = 'https://baguspradita.my.id';
 
-  static String get _host {
-    if (_customHost.isNotEmpty) {
-      return _customHost;
-    }
-    if (kIsWeb) {
-      return 'localhost';
-    }
-    return '127.0.0.1';
-  }
-
-  static int get _port => _customPort;
-
-  static String get baseUrl {
-    if (kIsWeb) {
-      return 'http://localhost:$_port/api';
-    }
-    return 'http://$_host:$_port/api';
-  }
+  // Dapat di-override saat running: flutter run --dart-define=API_URL=http://192.168.1.6:8000
+  static const String _customApiUrl = String.fromEnvironment('API_URL');
 
   static String get hostUrl {
-    return 'http://$_host:$_port';
+    final customUrl = _customApiUrl.trim().replaceFirst(RegExp(r'/+$'), '');
+    if (customUrl.isNotEmpty) {
+      return customUrl;
+    }
+    return _defaultHostUrl;
   }
+
+  static String get baseUrl => '$hostUrl/api';
 
   static const String login = '/auth/login';
   static const String register = '/auth/register';
