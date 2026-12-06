@@ -34,12 +34,8 @@ class NoiseOverlay extends StatelessWidget {
                   'assets/images/noise.png',
                   fit: BoxFit.cover,
                   repeat: ImageRepeat.repeat,
-                  errorBuilder: (context, error, stackTrace) {
-                    // Fallback: generated noise pattern via CustomPaint
-                    return CustomPaint(
-                      painter: _NoisePainter(color: color ?? AppColors.onSurface),
-                    );
-                  },
+                  errorBuilder: (context, error, stackTrace) =>
+                      const SizedBox.shrink(),
                 ),
               ),
             ),
@@ -47,48 +43,6 @@ class NoiseOverlay extends StatelessWidget {
         ),
       ],
     );
-  }
-}
-
-/// Custom painter for procedural noise (fallback when asset not available)
-class _NoisePainter extends CustomPainter {
-  final Color color;
-
-  _NoisePainter({required this.color});
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = color
-      ..style = PaintingStyle.fill;
-
-    // Generate pseudo-random noise pattern
-    final random = _NoiseRandom(42); // Fixed seed for consistency
-    const density = 0.15; // 15% pixel density
-    const pointSize = 1.0;
-
-    for (double x = 0; x < size.width; x++) {
-      for (double y = 0; y < size.height; y++) {
-        if (random.nextDouble() < density) {
-          canvas.drawRect(Rect.fromLTWH(x, y, pointSize, pointSize), paint);
-        }
-      }
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
-}
-
-/// Simple pseudo-random number generator with fixed seed
-class _NoiseRandom {
-  int _seed;
-
-  _NoiseRandom(this._seed);
-
-  double nextDouble() {
-    _seed = (_seed * 1664525 + 1013904223) & 0xFFFFFFFF;
-    return _seed / 0xFFFFFFFF;
   }
 }
 
