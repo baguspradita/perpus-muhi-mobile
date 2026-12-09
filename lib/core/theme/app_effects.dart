@@ -23,20 +23,16 @@ class NoiseOverlay extends StatelessWidget {
         if (child != null) child!,
         Positioned.fill(
           child: IgnorePointer(
-            child: Opacity(
-              opacity: opacity,
-              child: ColorFiltered(
-                colorFilter: ColorFilter.mode(
-                  color ?? AppColors.onSurface,
-                  BlendMode.srcATop,
-                ),
-                child: Image.asset(
-                  'assets/images/noise.png',
-                  fit: BoxFit.cover,
-                  repeat: ImageRepeat.repeat,
-                  errorBuilder: (context, error, stackTrace) =>
-                      const SizedBox.shrink(),
-                ),
+            child: RepaintBoundary(
+              child: Image.asset(
+                'assets/images/noise.png',
+                fit: BoxFit.cover,
+                repeat: ImageRepeat.repeat,
+                opacity: AlwaysStoppedAnimation<double>(opacity),
+                color: color ?? AppColors.onSurface,
+                colorBlendMode: BlendMode.srcATop,
+                errorBuilder: (context, error, stackTrace) =>
+                    const SizedBox.shrink(),
               ),
             ),
           ),

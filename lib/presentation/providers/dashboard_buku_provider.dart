@@ -53,49 +53,48 @@ class DashboardBukuNotifier extends StateNotifier<DashboardBukuState> {
   Future<void> loadDashboardData() async {
     state = state.copyWith(isLoading: true, errorMessage: '');
 
-    // Load rekomendasi buku
-    final rekomendasiResult = await _getRekomendasiBukuUseCase.call();
-    // Load buku baru
-    final bukuBaruResult = await _getBukuBaruUseCase.call();
-    // Load buku populer
-    final bukuPopulerResult = await _getBukuPopulerUseCase.call();
+    try {
+      final results = await Future.wait([
+        _getRekomendasiBukuUseCase.call(),
+        _getBukuBaruUseCase.call(),
+        _getBukuPopulerUseCase.call(),
+      ]);
 
-    rekomendasiResult.fold(
-      (failure) {
-        print('Failed to load rekomendasi buku: ${failure.message}');
-      },
-      (list) {
-        state = state.copyWith(
-          rekomendasiBuku: list,
-          errorMessage: '',
-        );
-      },
-    );
+      final rekomendasiResult = results[0];
+      final bukuBaruResult = results[1];
+      final bukuPopulerResult = results[2];
 
-    bukuBaruResult.fold(
-      (failure) {
-        print('Failed to load buku baru: ${failure.message}');
-      },
-      (list) {
-        state = state.copyWith(
-          bukuBaru: list,
-          errorMessage: '',
-        );
-      },
-    );
+      List<BukuEntity>? rekomendasiBuku;
+      List<BukuEntity>? bukuBaru;
+      List<BukuEntity>? bukuPopuler;
+      String? firstError;
 
-    bukuPopulerResult.fold(
-      (failure) {
-        print('Failed to load buku populer: ${failure.message}');
-      },
-      (list) {
-        state = state.copyWith(
-          bukuPopuler: list,
-          isLoading: false,
-          errorMessage: '',
-        );
-      },
-    );
+      rekomendasiResult.fold(
+        (failure) => firstError ??= failure.message,
+        (list) => rekomendasiBuku = list,
+      );
+      bukuBaruResult.fold(
+        (failure) => firstError ??= failure.message,
+        (list) => bukuBaru = list,
+      );
+      bukuPopulerResult.fold(
+        (failure) => firstError ??= failure.message,
+        (list) => bukuPopuler = list,
+      );
+
+      state = state.copyWith(
+        isLoading: false,
+        rekomendasiBuku: rekomendasiBuku,
+        bukuBaru: bukuBaru,
+        bukuPopuler: bukuPopuler,
+        errorMessage: firstError ?? '',
+      );
+    } catch (e) {
+      state = state.copyWith(
+        isLoading: false,
+        errorMessage: e.toString(),
+      );
+    }
   }
 }
 

@@ -1,4 +1,8 @@
+import 'package:dio/dio.dart';
+
 import '../../../core/constants/api_constants.dart';
+import '../../../core/errors/error_handler.dart';
+import '../../../core/errors/exceptions.dart';
 import '../../../core/network/api_client.dart';
 import '../../../domain/entities/user_entity.dart';
 
@@ -8,18 +12,24 @@ class ProfileRemoteDataSource {
   ProfileRemoteDataSource(this._apiClient);
 
   Future<UserEntity> show() async {
-    final response = await _apiClient.get<Map<String, dynamic>>(
-      ApiConstants.profile,
-    );
+    try {
+      final response = await _apiClient.get<UserEntity>(
+        ApiConstants.profile,
+        fromJsonT: _parseUser,
+      );
 
-    if (response.success && response.data != null) {
-      final userData = response.data!['data'] as Map<String, dynamic>?;
-      if (userData != null) {
-        return UserEntity.fromJson({'user': userData});
+      if (response.success && response.data != null) {
+        return response.data!;
       }
-    }
 
-    throw Exception(response.message);
+      throw ServerException(
+        response.message.isNotEmpty
+            ? response.message
+            : 'Failed to load profile',
+      );
+    } on DioException catch (e) {
+      throw mapDioExceptionToAppException(e);
+    }
   }
 
   Future<UserEntity> update({
@@ -32,19 +42,25 @@ class ProfileRemoteDataSource {
     if (noTelp != null) body['no_telp'] = noTelp;
     if (alamat != null) body['alamat'] = alamat;
 
-    final response = await _apiClient.put<Map<String, dynamic>>(
-      ApiConstants.profile,
-      data: body,
-    );
+    try {
+      final response = await _apiClient.put<UserEntity>(
+        ApiConstants.profile,
+        data: body,
+        fromJsonT: _parseUser,
+      );
 
-    if (response.success && response.data != null) {
-      final userData = response.data!['data'] as Map<String, dynamic>?;
-      if (userData != null) {
-        return UserEntity.fromJson({'user': userData});
+      if (response.success && response.data != null) {
+        return response.data!;
       }
-    }
 
-    throw Exception(response.message);
+      throw ServerException(
+        response.message.isNotEmpty
+            ? response.message
+            : 'Failed to update profile',
+      );
+    } on DioException catch (e) {
+      throw mapDioExceptionToAppException(e);
+    }
   }
 
   Future<void> updatePassword({
@@ -52,17 +68,35 @@ class ProfileRemoteDataSource {
     required String newPassword,
     required String newPasswordConfirmation,
   }) async {
-    final response = await _apiClient.put(
-      ApiConstants.profilePassword,
-      data: {
-        'current_password': currentPassword,
-        'password': newPassword,
-        'password_confirmation': newPasswordConfirmation,
-      },
-    );
+    try {
+      final response = await _apiClient.put<void>(
+        ApiConstants.profilePassword,
+        data: {
+          'current_password': currentPassword,
+          'password': newPassword,
+          'password_confirmation': newPasswordConfirmation,
+        },
+      );
 
-    if (!response.success) {
-      throw Exception(response.message);
+      if (!response.success) {
+        throw ServerException(
+          response.message.isNotEmpty
+              ? response.message
+              : 'Failed to update password',
+        );
+      }
+    } on DioException catch (e) {
+      throw mapDioExceptionToAppException(e);
     }
+  }
+
+  UserEntity _parseUser(dynamic data) {
+    if (data is Map<String, dynamic>) {
+      return UserEntity.fromJson(data);
+    }
+    if (data is Map) {
+      return UserEntity.fromJson(Map<String, dynamic>.from(data));
+    }
+    throw ServerException('Invalid profile response format');
   }
 }

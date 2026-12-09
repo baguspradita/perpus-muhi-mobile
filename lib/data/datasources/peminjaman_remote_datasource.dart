@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 
 import '../../../core/constants/api_constants.dart';
+import '../../../core/errors/error_handler.dart';
 import '../../../core/errors/exceptions.dart';
 import '../../../core/network/api_client.dart';
 import '../../../domain/entities/peminjaman_entity.dart';
@@ -35,8 +36,8 @@ class PeminjamanRemoteDataSource {
       }
 
       return [];
-    } on DioException {
-      rethrow;
+    } on DioException catch (e) {
+      throw mapDioExceptionToAppException(e);
     }
   }
 
@@ -50,8 +51,8 @@ class PeminjamanRemoteDataSource {
       }
 
       throw ServerException('Loan data not found');
-    } on DioException {
-      rethrow;
+    } on DioException catch (e) {
+      throw mapDioExceptionToAppException(e);
     }
   }
 
@@ -79,8 +80,8 @@ class PeminjamanRemoteDataSource {
       }
 
       return [];
-    } on DioException {
-      rethrow;
+    } on DioException catch (e) {
+      throw mapDioExceptionToAppException(e);
     }
   }
 
@@ -94,8 +95,8 @@ class PeminjamanRemoteDataSource {
       }
 
       return const DashboardEntity();
-    } on DioException {
-      rethrow;
+    } on DioException catch (e) {
+      throw mapDioExceptionToAppException(e);
     }
   }
 
@@ -115,16 +116,16 @@ class PeminjamanRemoteDataSource {
           'tgl_jatuh_tempo': tglJatuhTempo,
         },
       );
-    } on DioException {
-      rethrow;
+    } on DioException catch (e) {
+      throw mapDioExceptionToAppException(e);
     }
   }
 
   Future<void> kembaliPeminjaman(int id) async {
     try {
       await _apiClient.dio.post('${ApiConstants.peminjaman}/$id/kembali');
-    } on DioException {
-      rethrow;
+    } on DioException catch (e) {
+      throw mapDioExceptionToAppException(e);
     }
   }
 }

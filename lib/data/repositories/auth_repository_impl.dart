@@ -1,5 +1,6 @@
 import 'package:dartz/dartz.dart';
 
+import '../../core/errors/error_handler.dart';
 import '../../core/errors/exceptions.dart';
 import '../../core/errors/failures.dart';
 import '../../core/services/local_storage_service.dart';
@@ -51,14 +52,8 @@ class AuthRepositoryImpl implements AuthRepository {
       await _localStorageService.write('access_token', authToken.accessToken);
 
       return Right(authToken);
-    } on ValidationException catch (e) {
-      return Left(ValidationFailure(e.message, errors: e.errors));
-    } on ServerException catch (e) {
-      return Left(ServerFailure(e.message, statusCode: e.statusCode));
-    } on UnauthorizedException catch (e) {
-      return Left(UnauthorizedFailure(e.message, statusCode: e.statusCode));
-    } on NetworkException catch (e) {
-      return Left(NetworkFailure(e.message));
+    } on AppException catch (e) {
+      return Left(mapExceptionToFailure(e));
     } catch (e) {
       return Left(ServerFailure('An unexpected error occurred: $e'));
     }
@@ -78,14 +73,8 @@ class AuthRepositoryImpl implements AuthRepository {
       await _localStorageService.write('access_token', authToken.accessToken);
 
       return Right(authToken);
-    } on ValidationException catch (e) {
-      return Left(ValidationFailure(e.message, errors: e.errors));
-    } on ServerException catch (e) {
-      return Left(ServerFailure(e.message, statusCode: e.statusCode));
-    } on UnauthorizedException catch (e) {
-      return Left(UnauthorizedFailure(e.message, statusCode: e.statusCode));
-    } on NetworkException catch (e) {
-      return Left(NetworkFailure(e.message));
+    } on AppException catch (e) {
+      return Left(mapExceptionToFailure(e));
     } catch (e) {
       return Left(ServerFailure('An unexpected error occurred: $e'));
     }
@@ -97,14 +86,14 @@ class AuthRepositoryImpl implements AuthRepository {
       await _remoteDataSource.logout();
       await _localStorageService.delete('access_token');
       return const Right(null);
-    } on ServerException catch (e) {
-      // Even if API fails, local logout should succeed
-      await _localStorageService.delete('access_token');
-      return Left(ServerFailure(e.message, statusCode: e.statusCode));
     } on UnauthorizedException {
       // Token already invalid, treat as success
       await _localStorageService.delete('access_token');
       return const Right(null);
+    } on AppException catch (e) {
+      // Even if API fails, local logout should clear token
+      await _localStorageService.delete('access_token');
+      return Left(mapExceptionToFailure(e));
     } catch (e) {
       await _localStorageService.delete('access_token');
       return Left(ServerFailure('An unexpected error occurred: $e'));
@@ -123,11 +112,9 @@ class AuthRepositoryImpl implements AuthRepository {
       return Right(userModel);
     } on UnauthorizedException catch (e) {
       await _localStorageService.delete('access_token');
-      return Left(UnauthorizedFailure(e.message, statusCode: e.statusCode));
-    } on ServerException catch (e) {
-      return Left(ServerFailure(e.message, statusCode: e.statusCode));
-    } on NetworkException catch (e) {
-      return Left(NetworkFailure(e.message));
+      return Left(mapExceptionToFailure(e));
+    } on AppException catch (e) {
+      return Left(mapExceptionToFailure(e));
     } catch (e) {
       return Left(ServerFailure('An unexpected error occurred: $e'));
     }

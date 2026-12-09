@@ -1,5 +1,7 @@
 import 'package:dartz/dartz.dart';
 
+import '../../../../core/errors/error_handler.dart';
+import '../../../../core/errors/exceptions.dart';
 import '../../../../core/errors/failures.dart';
 import '../../../../core/services/local_storage_service.dart';
 import '../../../domain/entities/notification_entity.dart';
@@ -75,6 +77,8 @@ class NotificationRepositoryImpl implements NotificationRepository {
           ),
         ),
       );
+    } on AppException catch (e) {
+      return Left(mapExceptionToFailure(e));
     } catch (e) {
       return Left(ServerFailure(e.toString()));
     }
@@ -83,14 +87,15 @@ class NotificationRepositoryImpl implements NotificationRepository {
   @override
   Future<Either<Failure, void>> markAsRead(String id) async {
     try {
+      await _remoteDataSource.markAsRead(id);
+
       final readIds = await _getReadNotificationIds();
       readIds.add(id);
       await _saveReadNotificationIds(readIds);
 
-      // Fire-and-forget API call
-      _remoteDataSource.markAsRead(id).catchError((_) {});
-
       return const Right(null);
+    } on AppException catch (e) {
+      return Left(mapExceptionToFailure(e));
     } catch (e) {
       return Left(ServerFailure(e.toString()));
     }
@@ -99,17 +104,10 @@ class NotificationRepositoryImpl implements NotificationRepository {
   @override
   Future<Either<Failure, void>> markAllAsRead() async {
     try {
-      final response = await _remoteDataSource.getNotifications(page: 1, perPage: 100);
-      final allIds = response.data.map((n) => n.id).toSet();
-
-      final readIds = await _getReadNotificationIds();
-      readIds.addAll(allIds);
-      await _saveReadNotificationIds(readIds);
-
-      // Fire-and-forget API call
-      _remoteDataSource.markAllAsRead().catchError((_) {});
-
+      await _remoteDataSource.markAllAsRead();
       return const Right(null);
+    } on AppException catch (e) {
+      return Left(mapExceptionToFailure(e));
     } catch (e) {
       return Left(ServerFailure(e.toString()));
     }
@@ -120,6 +118,8 @@ class NotificationRepositoryImpl implements NotificationRepository {
     try {
       final count = await _remoteDataSource.getUnreadCount();
       return Right(count);
+    } on AppException catch (e) {
+      return Left(mapExceptionToFailure(e));
     } catch (e) {
       return Left(ServerFailure(e.toString()));
     }

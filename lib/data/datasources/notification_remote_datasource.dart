@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 
 import '../../../core/constants/api_constants.dart';
+import '../../../core/errors/error_handler.dart';
 import '../../../core/errors/exceptions.dart';
 import '../../../core/network/api_client.dart';
 import '../../../domain/entities/notification_entity.dart';
@@ -32,9 +33,12 @@ class NotificationRemoteDataSource {
         return NotificationResponse.fromJson(data);
       }
 
-      return const NotificationResponse(data: [], meta: NotificationMeta(currentPage: 1, lastPage: 1, perPage: 20, total: 0));
+      return const NotificationResponse(
+        data: [],
+        meta: NotificationMeta(currentPage: 1, lastPage: 1, perPage: 20, total: 0),
+      );
     } on DioException catch (e) {
-      throw ServerException(_getErrorMessage(e));
+      throw mapDioExceptionToAppException(e);
     } catch (e) {
       throw ServerException('An error occurred: $e');
     }
@@ -44,9 +48,9 @@ class NotificationRemoteDataSource {
     try {
       await _apiClient.dio.post('${ApiConstants.notifications}/$id/read');
     } on DioException catch (e) {
-      // Fire-and-forget: ignore 404 (endpoint not ready), log others
+      // Fire-and-forget: ignore 404 (endpoint not ready), map others
       if (e.response?.statusCode != 404) {
-        throw ServerException(_getErrorMessage(e));
+        throw mapDioExceptionToAppException(e);
       }
     } catch (_) {
       // Ignore any other errors for local-first UX
@@ -57,9 +61,9 @@ class NotificationRemoteDataSource {
     try {
       await _apiClient.dio.post('${ApiConstants.notifications}/mark-all-read');
     } on DioException catch (e) {
-      // Fire-and-forget: ignore 404 (endpoint not ready), log others
+      // Fire-and-forget: ignore 404 (endpoint not ready), map others
       if (e.response?.statusCode != 404) {
-        throw ServerException(_getErrorMessage(e));
+        throw mapDioExceptionToAppException(e);
       }
     } catch (_) {
       // Ignore any other errors for local-first UX
@@ -82,16 +86,9 @@ class NotificationRemoteDataSource {
 
       return 0;
     } on DioException catch (e) {
-      throw ServerException(_getErrorMessage(e));
+      throw mapDioExceptionToAppException(e);
     } catch (_) {
       return 0;
     }
-  }
-
-  String _getErrorMessage(DioException e) {
-    if (e.response?.data is Map<String, dynamic>) {
-      return e.response?.data['message'] as String? ?? 'Server error occurred';
-    }
-    return e.message ?? 'Network error occurred';
   }
 }

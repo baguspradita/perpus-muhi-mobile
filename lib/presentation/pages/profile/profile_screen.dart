@@ -22,40 +22,6 @@ class ProfileScreen extends ConsumerStatefulWidget {
 }
 
 class _ProfileScreenState extends ConsumerState<ProfileScreen> {
-  int _totalDenda = 0;
-
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _loadDenda());
-  }
-
-  Future<void> _loadDenda() async {
-    final notifier = ref.read(peminjamanProvider.notifier);
-    final activeCount = ref.read(peminjamanProvider).peminjamanAktif.length;
-
-    await notifier.loadAllData();
-    final active = ref.read(peminjamanProvider).peminjamanAktif;
-    int dendaAktif = 0;
-    print('=== PINJAMAN AKTIF COUNT: ${active.length} ===');
-    for (final p in active) {
-      final d = p.hitungDenda();
-      if (d > 0) {
-        dendaAktif += d;
-        print(
-          'ID:${p.id} | Status:${p.status} | TglKembali:${p.tglKembali} | Denda:$d',
-        );
-      }
-    }
-    print('=== TOTAL DENDA AKTIF: $dendaAktif ===');
-
-    if (mounted) {
-      setState(() {
-        _totalDenda = dendaAktif;
-      });
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final user = ref.watch(authNotifierProvider).user;

@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 
 import '../../../core/constants/api_constants.dart';
+import '../../../core/errors/error_handler.dart';
 import '../../../core/errors/exceptions.dart';
 import '../../../core/network/api_client.dart';
 import '../../../domain/entities/buku_entity.dart';
@@ -38,8 +39,8 @@ class BukuRemoteDataSource {
       }
 
       return [];
-    } on DioException {
-      rethrow;
+    } on DioException catch (e) {
+      throw mapDioExceptionToAppException(e);
     }
   }
 
@@ -53,8 +54,8 @@ class BukuRemoteDataSource {
       }
 
       throw ServerException('Book data not found');
-    } on DioException {
-      rethrow;
+    } on DioException catch (e) {
+      throw mapDioExceptionToAppException(e);
     }
   }
 
@@ -68,8 +69,8 @@ class BukuRemoteDataSource {
       }
 
       return {};
-    } on DioException {
-      rethrow;
+    } on DioException catch (e) {
+      throw mapDioExceptionToAppException(e);
     }
   }
 
@@ -83,8 +84,8 @@ class BukuRemoteDataSource {
       }
 
       return [];
-    } on DioException {
-      rethrow;
+    } on DioException catch (e) {
+      throw mapDioExceptionToAppException(e);
     }
   }
 
@@ -98,8 +99,8 @@ class BukuRemoteDataSource {
       }
 
       return [];
-    } on DioException {
-      rethrow;
+    } on DioException catch (e) {
+      throw mapDioExceptionToAppException(e);
     }
   }
 
@@ -113,8 +114,8 @@ class BukuRemoteDataSource {
       }
 
       return [];
-    } on DioException {
-      rethrow;
+    } on DioException catch (e) {
+      throw mapDioExceptionToAppException(e);
     }
   }
 
@@ -128,8 +129,8 @@ class BukuRemoteDataSource {
       }
 
       return [];
-    } on DioException {
-      rethrow;
+    } on DioException catch (e) {
+      throw mapDioExceptionToAppException(e);
     }
   }
 
@@ -144,8 +145,8 @@ class BukuRemoteDataSource {
       }
 
       return [];
-    } on DioException {
-      rethrow;
+    } on DioException catch (e) {
+      throw mapDioExceptionToAppException(e);
     }
   }
 }

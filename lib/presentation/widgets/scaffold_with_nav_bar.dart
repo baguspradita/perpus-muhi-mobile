@@ -1,17 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../core/routes/route_names.dart';
 import '../../core/theme/app_colors.dart';
-import '../../core/theme/app_spacing.dart';
-import '../../core/theme/app_radius.dart';
-import '../../core/theme/app_typography.dart';
 import '../widgets/skip_to_content.dart';
 
 class ScaffoldWithNavBar extends StatefulWidget {
-  final Widget child;
+  final StatefulNavigationShell navigationShell;
 
-  const ScaffoldWithNavBar({super.key, required this.child});
+  const ScaffoldWithNavBar({super.key, required this.navigationShell});
 
   @override
   State<ScaffoldWithNavBar> createState() => _ScaffoldWithNavBarState();
@@ -45,7 +41,7 @@ class _ScaffoldWithNavBarState extends State<ScaffoldWithNavBar> {
                 Expanded(
                   child: Focus(
                     focusNode: _contentFocusNode,
-                    child: widget.child,
+                    child: widget.navigationShell,
                   ),
                 ),
               ],
@@ -62,8 +58,8 @@ class _ScaffoldWithNavBarState extends State<ScaffoldWithNavBar> {
             ),
           ),
           child: NavigationBar(
-            selectedIndex: _calculateSelectedIndex(context),
-            onDestinationSelected: (index) => _onItemTapped(context, index),
+            selectedIndex: widget.navigationShell.currentIndex,
+            onDestinationSelected: _onItemTapped,
             backgroundColor: AppColors.surfaceContainerLowest,
             indicatorColor: Colors.transparent,
             surfaceTintColor: Colors.transparent,
@@ -98,29 +94,10 @@ class _ScaffoldWithNavBarState extends State<ScaffoldWithNavBar> {
     );
   }
 
-  int _calculateSelectedIndex(BuildContext context) {
-    final location = GoRouterState.of(context).uri.path;
-    if (location.startsWith('/home')) return 0;
-    if (location.startsWith('/katalog')) return 1;
-    if (location.startsWith('/peminjaman')) return 2;
-    if (location.startsWith('/profile')) return 3;
-    return 0;
-  }
-
-  void _onItemTapped(BuildContext context, int index) {
-    switch (index) {
-      case 0:
-        context.go(RouteNames.home);
-        break;
-      case 1:
-        context.go(RouteNames.katalog);
-        break;
-      case 2:
-        context.go(RouteNames.peminjaman);
-        break;
-      case 3:
-        context.go(RouteNames.profile);
-        break;
-    }
+  void _onItemTapped(int index) {
+    widget.navigationShell.goBranch(
+      index,
+      initialLocation: index == widget.navigationShell.currentIndex,
+    );
   }
 }

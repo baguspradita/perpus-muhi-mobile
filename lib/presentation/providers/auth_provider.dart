@@ -1,4 +1,3 @@
-import 'package:dartz/dartz.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/dependency_injection/injection_container.dart';
@@ -71,9 +70,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
       bool success = false;
 
       result.fold(
-        (failure) {
-          print('initialize attempt ${attempt + 1} failed: ${failure.message}');
-        },
+        (_) {},
         (user) {
           if (user.role == 'petugas') {
             state = state.copyWith(
@@ -99,7 +96,6 @@ class AuthNotifier extends StateNotifier<AuthState> {
     }
 
     // All retries failed - keep token but mark as unauthenticated
-    print('All initialize attempts failed. Keeping token for next retry.');
     state = state.copyWith(isLoading: false, isAuthenticated: false);
   }
 
@@ -121,7 +117,6 @@ class AuthNotifier extends StateNotifier<AuthState> {
         return false;
       },
       (authToken) async {
-        await sl<LocalStorageService>().write('access_token', authToken.accessToken);
         state = state.copyWith(isLoading: false, authToken: authToken, isAuthenticated: true, errorMessage: '');
         await loadUserProfile();
         if (state.user?.role == 'petugas') {
@@ -175,7 +170,6 @@ class AuthNotifier extends StateNotifier<AuthState> {
         return false;
       },
       (authToken) async {
-        await sl<LocalStorageService>().write('access_token', authToken.accessToken);
         state = state.copyWith(isLoading: false, authToken: authToken, isAuthenticated: true, errorMessage: '');
         await loadUserProfile();
         if (state.user?.role == 'petugas') {
@@ -192,12 +186,10 @@ class AuthNotifier extends StateNotifier<AuthState> {
     );
   }
 
-Future<void> loadUserProfile() async {
-    print('=== loadUserProfile START ===');
+  Future<void> loadUserProfile() async {
     final result = await _getProfileUseCase();
     result.fold(
       (failure) {
-        print('loadUserProfile FAILED: ${failure.message} (${failure.runtimeType})');
         if (state.isAuthenticated) {
           state = state.copyWith(errorMessage: failure.message);
         } else {
@@ -205,11 +197,9 @@ Future<void> loadUserProfile() async {
         }
       },
       (user) {
-        print('loadUserProfile SUCCESS: ${user.nama} (${user.role})');
         state = state.copyWith(user: user, isAuthenticated: true);
       },
     );
-    print('=== loadUserProfile END ===');
   }
 
   void updateUser(UserEntity user) {

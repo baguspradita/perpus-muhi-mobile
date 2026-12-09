@@ -7,7 +7,6 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_typography.dart';
 import '../../core/theme/app_radius.dart';
-import '../../core/theme/app_motion.dart';
 import '../../core/theme/app_effects.dart';
 import '../../domain/entities/user_entity.dart';
 import '../../domain/entities/buku_entity.dart';
@@ -15,13 +14,10 @@ import '../providers/auth_provider.dart';
 import '../providers/dashboard_provider.dart';
 import '../providers/dashboard_buku_provider.dart';
 import '../providers/notification_provider.dart';
-import '../providers/peminjaman_provider.dart';
 import '../widgets/stat_card.dart';
 import '../widgets/user_avatar.dart';
 import '../widgets/book_card.dart';
 import '../widgets/section_header.dart';
-import '../widgets/procedural_book_cover.dart';
-import '../widgets/app_button.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/staggered_list.dart';
 
@@ -39,8 +35,6 @@ class _HomePageState extends ConsumerState<HomePage> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       ref.read(notificationProvider.notifier).loadUnreadCount();
-      ref.read(peminjamanProvider.notifier).loadAllData();
-      ref.read(dashboardProvider.notifier).loadDashboard();
     });
   }
 

@@ -34,31 +34,18 @@ class BookDetailScreen extends ConsumerStatefulWidget {
   ConsumerState<BookDetailScreen> createState() => _BookDetailScreenState();
 }
 
-class _BookDetailScreenState extends ConsumerState<BookDetailScreen>
-    with SingleTickerProviderStateMixin {
+class _BookDetailScreenState extends ConsumerState<BookDetailScreen> {
   bool _isDescriptionExpanded = false;
   static const int _descriptionMaxLines = 4;
-  late AnimationController _staggerController;
 
   late final int _bookId = widget.book?.id ?? widget.bookId!;
 
   @override
   void initState() {
     super.initState();
-    _staggerController = AnimationController(
-      duration: const Duration(milliseconds: 800),
-      vsync: this,
-    );
-    _staggerController.forward();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       ref.read(bookDetailProvider(_bookId).notifier).loadBuku(_bookId);
     });
-  }
-
-  @override
-  void dispose() {
-    _staggerController.dispose();
-    super.dispose();
   }
 
   // Helper method to get the latest book data without causing build mutations
@@ -781,17 +768,6 @@ class _BookDetailScreenState extends ConsumerState<BookDetailScreen>
             ],
           );
         },
-      ),
-    );
-  }
-
-  void _toggleBookmark() {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: const Text('Book saved to wishlist'),
-        behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: AppRadius.rMd),
-        backgroundColor: AppColors.primary,
       ),
     );
   }
