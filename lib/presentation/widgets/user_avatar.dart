@@ -49,11 +49,12 @@ class UserAvatar extends StatelessWidget {
       ),
       clipBehavior: Clip.antiAlias,
       child: imageUrl != null && imageUrl!.isNotEmpty
-          ? Stack(
-              children: [
-                // TODO: Implement network image with fallback to initial
-                _buildInitial(initial),
-              ],
+          ? Image.network(
+              imageUrl!,
+              fit: BoxFit.cover,
+              width: size,
+              height: size,
+              errorBuilder: (context, error, stackTrace) => _buildInitial(initial),
             )
           : _buildInitial(initial),
     );

@@ -16,6 +16,7 @@ class BukuEntity extends Equatable {
   final int? kategoriId;
   final String? namaSubjek;
   final int? subjekId;
+  final String? kodeDdc;
   final String? namaLokasi;
   final int? lokasiId;
   final String? coverUrl;
@@ -38,6 +39,7 @@ class BukuEntity extends Equatable {
     this.kategoriId,
     this.namaSubjek,
     this.subjekId,
+    this.kodeDdc,
     this.namaLokasi,
     this.lokasiId,
     this.coverUrl,
@@ -61,6 +63,7 @@ class BukuEntity extends Equatable {
     int? kategoriId,
     String? namaSubjek,
     int? subjekId,
+    String? kodeDdc,
     String? namaLokasi,
     int? lokasiId,
     String? coverUrl,
@@ -83,6 +86,7 @@ class BukuEntity extends Equatable {
       kategoriId: kategoriId ?? this.kategoriId,
       namaSubjek: namaSubjek ?? this.namaSubjek,
       subjekId: subjekId ?? this.subjekId,
+      kodeDdc: kodeDdc ?? this.kodeDdc,
       namaLokasi: namaLokasi ?? this.namaLokasi,
       lokasiId: lokasiId ?? this.lokasiId,
       coverUrl: coverUrl ?? this.coverUrl,
@@ -115,6 +119,16 @@ class BukuEntity extends Equatable {
           value['nama'] as String?;
     }
     return value.toString();
+  }
+
+  static String? _extractKodeDdc(dynamic value) {
+    if (value is Map<String, dynamic>) {
+      final raw = value['kode_ddc'];
+      if (raw != null && raw.toString().trim().isNotEmpty) {
+        return raw.toString().trim();
+      }
+    }
+    return null;
   }
 
   static int? _extractId(dynamic value) {
@@ -191,9 +205,16 @@ class BukuEntity extends Equatable {
           json['nama_kategori'] as String?,
       kategoriId: _extractId(kategori) ??
           _parseIntNullable(j['kategori_id'] ?? json['kategori_id']),
-      namaSubjek: _extractString(subjek),
-      subjekId: _extractId(subjek),
-      namaLokasi: _extractString(lokasi),
+      namaSubjek: _extractString(subjek) ??
+          j['nama_subjek'] as String? ??
+          json['nama_subjek'] as String?,
+      subjekId: _extractId(subjek) ??
+          _parseIntNullable(j['subjek_id'] ?? json['subjek_id']),
+      kodeDdc: _extractKodeDdc(subjek) ??
+          (j['kode_ddc'] ?? json['kode_ddc'])?.toString(),
+      namaLokasi: _extractString(lokasi) ??
+          j['nama_lokasi'] as String? ??
+          json['nama_lokasi'] as String?,
       lokasiId: _extractId(lokasi) ??
           _parseIntNullable(j['lokasi_id'] ?? json['lokasi_id']),
       coverUrl: j['cover_url'] as String? ??
@@ -216,5 +237,17 @@ class BukuEntity extends Equatable {
   }
 
   @override
-  List<Object?> get props => [id, judul, penulis, penerbit, tahunTerbit, jumlah, status, coverUrl, deskripsi, rating];
+  List<Object?> get props => [
+        id,
+        judul,
+        penulis,
+        penerbit,
+        tahunTerbit,
+        jumlah,
+        kodeDdc,
+        status,
+        coverUrl,
+        deskripsi,
+        rating,
+      ];
 }

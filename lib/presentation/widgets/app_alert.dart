@@ -78,9 +78,12 @@ class AppAlert extends StatelessWidget {
             ),
           ),
           if (isDismissible)
-            GestureDetector(
-              onTap: onDismissed,
-              child: Icon(Icons.clear_rounded, color: typeColors[type], size: 18),
+            IconButton(
+              onPressed: onDismissed,
+              tooltip: 'Dismiss alert',
+              icon: Icon(Icons.clear_rounded, color: typeColors[type], size: 18),
+              constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+              padding: EdgeInsets.zero,
             ),
         ],
       ),

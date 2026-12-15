@@ -1,9 +1,7 @@
 import 'package:flutter/material.dart';
-import '../../core/theme/app_spacing.dart';
-import '../../core/theme/app_radius.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_typography.dart';
-import '../../core/theme/app_motion.dart';
 import 'app_button.dart';
 
 class EmptyState extends StatelessWidget {
@@ -36,7 +34,7 @@ class EmptyState extends StatelessWidget {
               Container(
                 width: 96,
                 height: 96,
-                decoration: BoxDecoration(
+                decoration: const BoxDecoration(
                   color: AppColors.primaryContainer,
                   shape: BoxShape.circle,
                 ),
@@ -72,12 +70,10 @@ class EmptyState extends StatelessWidget {
             ],
             if (actionLabel != null && onAction != null) ...[
               const SizedBox(height: AppSpacing.xl),
-              SizedBox(
-                width: 200,
+              ConstrainedBox(
+                constraints: const BoxConstraints(minWidth: 180, maxWidth: 260),
                 child: AppButton(
                   label: actionLabel!,
-                  type: AppButtonType.filled,
-                  isExpanded: false,
                   onPressed: onAction!,
                 ),
               ),

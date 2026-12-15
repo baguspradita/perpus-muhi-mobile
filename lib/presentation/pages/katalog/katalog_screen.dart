@@ -4,20 +4,20 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_spacing.dart';
-import '../../../core/theme/app_radius.dart';
-import '../../../core/theme/app_typography.dart';
-import '../../../core/theme/app_effects.dart';
 import '../../../core/routes/route_names.dart';
+import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_radius.dart';
+import '../../../core/theme/app_spacing.dart';
+import '../../../core/theme/app_typography.dart';
 import '../../../domain/entities/buku_entity.dart';
 import '../../providers/katalog_provider.dart';
 import '../../providers/notification_provider.dart';
+import '../../widgets/app_badge.dart';
 import '../../widgets/app_search_bar.dart';
+import '../../widgets/book_cover_thumbnail.dart';
 import '../../widgets/category_chips.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/loading_shimmer.dart';
-import '../../widgets/procedural_book_cover.dart';
 import '../../widgets/staggered_list.dart';
 
 class KatalogScreen extends ConsumerStatefulWidget {
@@ -28,6 +28,7 @@ class KatalogScreen extends ConsumerStatefulWidget {
 }
 
 class _KatalogScreenState extends ConsumerState<KatalogScreen> {
+  final TextEditingController _searchController = TextEditingController();
   String _currentSearch = '';
   int? _selectedCategoryId;
   Timer? _debounceTimer;
@@ -35,11 +36,17 @@ class _KatalogScreenState extends ConsumerState<KatalogScreen> {
   @override
   void initState() {
     super.initState();
+    final initialQuery = ref.read(katalogProvider).searchQuery;
+    if (initialQuery.isNotEmpty) {
+      _currentSearch = initialQuery;
+      _searchController.text = initialQuery;
+    }
   }
 
   @override
   void dispose() {
     _debounceTimer?.cancel();
+    _searchController.dispose();
     super.dispose();
   }
 
@@ -47,6 +54,7 @@ class _KatalogScreenState extends ConsumerState<KatalogScreen> {
     setState(() => _currentSearch = value);
     _debounceTimer?.cancel();
     _debounceTimer = Timer(const Duration(milliseconds: 300), () {
+      if (!mounted) return;
       ref.read(katalogProvider.notifier).loadData(
             search: value.isEmpty ? null : value,
             kategoriId: _selectedCategoryId,
@@ -56,36 +64,57 @@ class _KatalogScreenState extends ConsumerState<KatalogScreen> {
 
   @override
   Widget build(BuildContext context) {
+    ref.listen<String>(
+      katalogProvider.select((state) => state.searchQuery),
+      (previous, next) {
+        if ((_debounceTimer?.isActive ?? false) || next == _currentSearch) {
+          return;
+        }
+        setState(() {
+          _currentSearch = next;
+          _searchController.text = next;
+          _searchController.selection = TextSelection.collapsed(
+            offset: next.length,
+          );
+        });
+      },
+    );
+
     final katalogState = ref.watch(katalogProvider);
     final categories = _buildCategories(katalogState);
     final selectedIndex = _resolveSelectedIndex(categories);
+    final textScale = MediaQuery.textScalerOf(context).scale(1.0).clamp(1.0, 1.6);
+    final stickyExtent = 126.0 + (textScale - 1.0) * 18.0;
 
     return Scaffold(
       backgroundColor: AppColors.background,
-      body: RefreshIndicator(
-        onRefresh: _onRefresh,
-        child: CustomScrollView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          slivers: [
-          // Hero header with title
-          SliverToBoxAdapter(
-            child: _buildHeader(),
+      body: SafeArea(
+        bottom: false,
+        child: RefreshIndicator(
+          onRefresh: _onRefresh,
+          child: CustomScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            slivers: [
+              SliverToBoxAdapter(
+                child: _buildHeader(katalogState),
+              ),
+              SliverPersistentHeader(
+                pinned: true,
+                delegate: _StickyFilterDelegate(
+                  extent: stickyExtent,
+                  child: _buildStickyBar(katalogState, categories, selectedIndex),
+                ),
+              ),
+              if (katalogState.isLoading)
+                SliverToBoxAdapter(child: _buildLoadingState())
+              else if (katalogState.errorMessage.isNotEmpty)
+                SliverToBoxAdapter(
+                  child: _buildErrorState(katalogState.errorMessage),
+                )
+              else
+                _buildCatalogGridSliver(katalogState),
+            ],
           ),
-          // Sticky search + filter chips
-          SliverPersistentHeader(
-            pinned: true,
-            delegate: _StickyFilterDelegate(
-              child: _buildStickyBar(katalogState, categories, selectedIndex),
-            ),
-          ),
-          // Content
-          if (katalogState.isLoading)
-            SliverToBoxAdapter(child: _buildLoadingState())
-          else if (katalogState.errorMessage.isNotEmpty)
-            SliverToBoxAdapter(child: _buildErrorState(katalogState.errorMessage))
-          else
-            _buildMasonrySliver(katalogState),
-          ],
         ),
       ),
     );
@@ -101,52 +130,115 @@ class _KatalogScreenState extends ConsumerState<KatalogScreen> {
     await notifier.loadFilters(refresh: true);
   }
 
-  Widget _buildHeader() {
+  Widget _buildHeader(KatalogState katalogState) {
+    final count = katalogState.bukuList.length;
     return Padding(
       padding: const EdgeInsets.fromLTRB(
         AppSpacing.md,
         AppSpacing.md,
         AppSpacing.md,
-        0,
+        AppSpacing.xs,
       ),
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text('Book Catalog', style: AppTypography.headlineLg),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'MUHI LIBRARY',
+                  style: AppTypography.labelSm.copyWith(
+                    color: AppColors.accentText,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 1.0,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  'Book Catalog',
+                  style: AppTypography.headlineLg.copyWith(
+                    color: AppColors.onSurface,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  katalogState.isLoading
+                      ? 'Loading collection...'
+                      : '$count ${count == 1 ? 'title' : 'titles'} in catalog',
+                  style: AppTypography.bodySm.copyWith(
+                    color: AppColors.textMuted,
+                  ),
+                ),
+              ],
+            ),
+          ),
           Consumer(
             builder: (context, ref, _) {
               final unreadCount = ref.watch(notificationProvider).unreadBadge;
-              return Stack(
-                alignment: Alignment.center,
-                children: [
-                  IconButton(
-                    icon: const Icon(Icons.notifications_outlined),
-                    tooltip: 'Notifications',
-                    onPressed: () => context.push(RouteNames.notifications),
-                  ),
-                  if (unreadCount > 0)
-                    Positioned(
-                      right: 8,
-                      top: 8,
-                      child: Container(
-                        padding: const EdgeInsets.all(2),
-                        decoration: BoxDecoration(
-                          color: AppColors.danger,
-                          shape: BoxShape.circle,
-                          border: Border.all(color: AppColors.surface, width: 2),
+              return Semantics(
+                button: true,
+                label: unreadCount > 0
+                    ? 'Notifications, $unreadCount unread'
+                    : 'Notifications',
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    Container(
+                      decoration: BoxDecoration(
+                        color: AppColors.surfaceContainerLowest,
+                        borderRadius: AppRadius.rMd,
+                        border: Border.all(color: AppColors.outlineVariant),
+                      ),
+                      child: IconButton(
+                        icon: const Icon(
+                          Icons.notifications_outlined,
+                          color: AppColors.primary,
                         ),
-                        constraints: const BoxConstraints(minWidth: 16, minHeight: 16),
-                        child: Text(
-                          unreadCount > 9 ? '9+' : '$unreadCount',
-                          style: AppTypography.bodySmall.copyWith(
-                            color: Colors.white,
-                            fontWeight: FontWeight.bold,
-                          ),
-                          textAlign: TextAlign.center,
+                        tooltip: 'Notifications',
+                        constraints: const BoxConstraints(
+                          minWidth: 44,
+                          minHeight: 44,
                         ),
+                        onPressed: () => context.push(RouteNames.notifications),
                       ),
                     ),
-                ],
+                    if (unreadCount > 0)
+                      Positioned(
+                        right: 6,
+                        top: 6,
+                        child: ExcludeSemantics(
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 4,
+                              vertical: 1,
+                            ),
+                            decoration: BoxDecoration(
+                              color: AppColors.danger,
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: AppColors.surfaceContainerLowest,
+                                width: 1.5,
+                              ),
+                            ),
+                            constraints: const BoxConstraints(
+                              minWidth: 16,
+                              minHeight: 16,
+                            ),
+                            child: Text(
+                              unreadCount > 9 ? '9+' : '$unreadCount',
+                              style: AppTypography.labelSm.copyWith(
+                                color: Colors.white,
+                                fontWeight: FontWeight.w700,
+                                fontSize: 9,
+                              ),
+                              textAlign: TextAlign.center,
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
               );
             },
           ),
@@ -161,32 +253,33 @@ class _KatalogScreenState extends ConsumerState<KatalogScreen> {
     int selectedIndex,
   ) {
     return Container(
-      color: AppColors.background,
+      decoration: const BoxDecoration(
+        color: AppColors.background,
+        border: Border(
+          bottom: BorderSide(color: AppColors.outlineVariant),
+        ),
+      ),
       padding: const EdgeInsets.fromLTRB(
         AppSpacing.md,
-        AppSpacing.md,
+        AppSpacing.sm,
         AppSpacing.md,
         AppSpacing.sm,
       ),
       child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
         children: [
           AppSearchBar(
-            hintText: 'Search books, authors, or ISBN...',
+            controller: _searchController,
+            hintText: 'Search book title...',
             onChanged: _onSearchChanged,
             onClear: () {
               _debounceTimer?.cancel();
               setState(() => _currentSearch = '');
               ref.read(katalogProvider.notifier).loadData(
-                    search: null,
                     kategoriId: _selectedCategoryId,
                   );
             },
             isLoading: katalogState.isLoading,
-            prefixIcon: const Icon(
-              Icons.search_rounded,
-              color: AppColors.outline,
-              size: 20,
-            ),
           ),
           const SizedBox(height: AppSpacing.sm),
           katalogState.isFiltersLoading
@@ -199,7 +292,8 @@ class _KatalogScreenState extends ConsumerState<KatalogScreen> {
                         index == 0 ? null : categories[index].id;
                     setState(() => _selectedCategoryId = selectedCategoryId);
                     ref.read(katalogProvider.notifier).loadData(
-                          search: _currentSearch.isEmpty ? null : _currentSearch,
+                          search:
+                              _currentSearch.isEmpty ? null : _currentSearch,
                           kategoriId: selectedCategoryId,
                         );
                   },
@@ -211,39 +305,52 @@ class _KatalogScreenState extends ConsumerState<KatalogScreen> {
 
   Widget _buildLoadingState() {
     return Padding(
-      padding: const EdgeInsets.all(AppSpacing.lg),
+      padding: const EdgeInsets.all(AppSpacing.md),
       child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          const SizedBox(height: AppSpacing.lg),
-          const CircularProgressIndicator(
-            color: AppColors.accent,
-            strokeWidth: 3,
-          ),
-          const SizedBox(height: AppSpacing.md),
-          Text(
-            'Loading books...',
-            style: AppTypography.bodySm.copyWith(color: AppColors.outline),
-          ),
-        ],
+        children: List.generate(3, (rowIndex) {
+          return const Padding(
+            padding: EdgeInsets.only(bottom: AppSpacing.md),
+            child: Row(
+              children: [
+                Expanded(
+                  child: LoadingShimmer(
+                    width: double.infinity,
+                    height: 230,
+                    borderRadius: 16,
+                  ),
+                ),
+                SizedBox(width: AppSpacing.md),
+                Expanded(
+                  child: LoadingShimmer(
+                    width: double.infinity,
+                    height: 230,
+                    borderRadius: 16,
+                  ),
+                ),
+              ],
+            ),
+          );
+        }),
       ),
     );
   }
 
   Widget _buildCategoryLoadingState() {
     return SizedBox(
-      height: 38,
+      height: 44,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
         itemCount: 4,
         separatorBuilder: (_, __) => const SizedBox(width: AppSpacing.sm),
         itemBuilder: (context, index) {
-          final widths = [72.0, 64.0, 80.0, 76.0];
-          return LoadingShimmer(
-            width: widths[index],
-            height: 30,
-            borderRadius: 999,
+          final widths = [72.0, 84.0, 80.0, 76.0];
+          return Center(
+            child: LoadingShimmer(
+              width: widths[index],
+              height: 36,
+              borderRadius: AppRadius.sm,
+            ),
           );
         },
       ),
@@ -271,30 +378,32 @@ class _KatalogScreenState extends ConsumerState<KatalogScreen> {
     );
   }
 
-  /// Masonry grid (2-column balanced) with auto height per card
-  Widget _buildMasonrySliver(KatalogState state) {
+  Widget _buildCatalogGridSliver(KatalogState state) {
     if (state.bukuList.isEmpty) {
       return SliverToBoxAdapter(
         child: Center(
           child: Padding(
             padding: const EdgeInsets.all(AppSpacing.md),
             child: EmptyState(
-              icon: Icons.menu_book,
+              icon: Icons.menu_book_rounded,
               title: 'No Books Available',
               subtitle: state.searchQuery.isNotEmpty
                   ? 'No books found matching "${state.searchQuery}"'
                   : 'Books will appear here.',
-              actionLabel: state.searchQuery.isNotEmpty ? 'Clear Filter' : 'Reload',
+              actionLabel:
+                  state.searchQuery.isNotEmpty || _selectedCategoryId != null
+                      ? 'Clear Filter'
+                      : 'Reload',
               onAction: () {
-                ref.read(katalogProvider.notifier).loadData(
-                      search: null,
-                      kategoriId: null,
-                      refresh: true,
-                    );
+                _debounceTimer?.cancel();
+                _searchController.clear();
                 setState(() {
                   _currentSearch = '';
                   _selectedCategoryId = null;
                 });
+                ref.read(katalogProvider.notifier).loadData(
+                      refresh: true,
+                    );
               },
             ),
           ),
@@ -303,163 +412,144 @@ class _KatalogScreenState extends ConsumerState<KatalogScreen> {
     }
 
     final books = state.bukuList;
-    final left = <_IndexedBook>[];
-    final right = <_IndexedBook>[];
-    double leftH = 0;
-    double rightH = 0;
+    final rowCount = (books.length / 2).ceil();
 
-    for (var i = 0; i < books.length; i++) {
-      final book = books[i];
-      final h = _cardHeight(book);
-      if (leftH <= rightH) {
-        left.add(_IndexedBook(book, i));
-        leftH += h + AppSpacing.md;
-      } else {
-        right.add(_IndexedBook(book, i));
-        rightH += h + AppSpacing.md;
-      }
-    }
+    return SliverPadding(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.md,
+        AppSpacing.md,
+        AppSpacing.md,
+        AppSpacing.lg,
+      ),
+      sliver: SliverList(
+        delegate: SliverChildBuilderDelegate(
+          (context, rowIndex) {
+            final leftIndex = rowIndex * 2;
+            final rightIndex = leftIndex + 1;
+            final leftBook = books[leftIndex];
+            final rightBook = rightIndex < books.length ? books[rightIndex] : null;
 
-    return SliverToBoxAdapter(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(
-          AppSpacing.md,
-          AppSpacing.sm,
-          AppSpacing.md,
-          AppSpacing.lg,
-        ),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: Column(
-                children: left
-                    .map((b) => _buildMasonryCard(b.book, b.index))
-                    .toList()
-                    .cast<Widget>(),
+            return Padding(
+              padding: const EdgeInsets.only(bottom: AppSpacing.md),
+              child: IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(
+                      child: StaggerCell(
+                        index: leftIndex,
+                        child: _buildCatalogCard(leftBook),
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.md),
+                    Expanded(
+                      child: rightBook != null
+                          ? StaggerCell(
+                              index: rightIndex,
+                              child: _buildCatalogCard(rightBook),
+                            )
+                          : const SizedBox.shrink(),
+                    ),
+                  ],
+                ),
               ),
-            ),
-            const SizedBox(width: AppSpacing.md),
-            Expanded(
-              child: Column(
-                children: right
-                    .map((b) => _buildMasonryCard(b.book, b.index))
-                    .toList()
-                    .cast<Widget>(),
-              ),
-            ),
-          ],
+            );
+          },
+          childCount: rowCount,
         ),
       ),
     );
   }
 
-  Widget _buildMasonryCard(BukuEntity book, int index) {
-    final cell = _masonryCardContent(book);
-    return StaggerCell(index: index, child: cell);
-  }
+  Widget _buildCatalogCard(BukuEntity book) {
+    final isAvailable = (book.stokTersedia ?? book.jumlah) > 0;
+    final ddcCode = book.kodeDdc?.trim();
+    final ddcText = (ddcCode != null && ddcCode.isNotEmpty)
+        ? 'DDC $ddcCode'
+        : 'DDC -';
 
-  double _cardHeight(BukuEntity book) {
-    final coverHeights = [150.0, 172.0, 194.0, 216.0];
-    final cover = coverHeights[book.id % coverHeights.length];
-    return cover + 86; // approx info block height
-  }
-
-  Widget _masonryCardContent(BukuEntity book) {
-    final coverHeights = [150.0, 172.0, 194.0, 216.0];
-    final coverHeight = coverHeights[book.id % coverHeights.length];
-    final isAvailable = (book.stokTersedia ?? 0) > 0;
-
-    return Padding(
-      padding: const EdgeInsets.only(bottom: AppSpacing.md),
-      child: GestureDetector(
-        onTap: () => context.push('/katalog/${book.id}', extra: book),
-        child: Container(
-          decoration: BoxDecoration(
-            color: AppColors.surfaceContainerLowest,
-            borderRadius: AppRadius.card,
-            boxShadow: AppGradients.elevation2,
-          ),
-          clipBehavior: Clip.antiAlias,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Stack(
+    return Semantics(
+      button: true,
+      label: '${book.judul}, ${isAvailable ? "Available" : "Borrowed"}',
+      child: Material(
+        color: AppColors.surfaceContainerLowest,
+        borderRadius: AppRadius.card,
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: () => context.push('/katalog/${book.id}', extra: book),
+          borderRadius: AppRadius.card,
+          child: Ink(
+            decoration: BoxDecoration(
+              color: AppColors.surfaceContainerLowest,
+              borderRadius: AppRadius.card,
+              border: Border.all(color: AppColors.outlineVariant),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.all(10),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Hero(
                     tag: 'book_cover_${book.id}',
-                    child: ProceduralBookCover(
-                      title: book.judul,
-                      author: book.penulis,
-                      bookId: book.id,
-                      height: coverHeight,
+                    child: BookCoverThumbnail(
+                      coverUrl: book.coverUrl,
+                      width: double.infinity,
+                      height: 124,
+                      borderRadius: AppRadius.rMd,
                     ),
                   ),
-                  Positioned(
-                    top: AppSpacing.sm,
-                    right: AppSpacing.sm,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 3,
-                      ),
-                      decoration: BoxDecoration(
-                        color: isAvailable
-                            ? AppColors.successContainer
-                            : AppColors.dangerContainer,
-                        borderRadius: AppRadius.badge,
-                      ),
-                      child: Text(
-                        isAvailable ? 'Available' : 'Out of Stock',
-                        style: AppTypography.labelSm.copyWith(
-                          color: isAvailable
-                              ? AppColors.onSuccessContainer
-                              : AppColors.onDangerContainer,
-                          fontWeight: FontWeight.w700,
+                  const SizedBox(height: 10),
+                  Text(
+                    book.judul,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTypography.titleMd.copyWith(
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.onSurface,
+                      height: 1.25,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    book.penulis.isNotEmpty ? book.penulis : 'Unknown Author',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTypography.bodySm.copyWith(
+                      color: AppColors.textMuted,
+                    ),
+                  ),
+                  const Spacer(),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          ddcText,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTypography.dataXs.copyWith(
+                            color: AppColors.onSurfaceVariant,
+                            fontWeight: FontWeight.w500,
+                          ),
                         ),
                       ),
-                    ),
-                  ),
-                ],
-              ),
-              Padding(
-                padding: const EdgeInsets.all(AppSpacing.md),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      book.judul,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTypography.bodyLg.copyWith(
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.onSurface,
-                      ),
-                    ),
-                    const SizedBox(height: AppSpacing.xs),
-                    Text(
-                      book.penulis,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTypography.bodySm.copyWith(
-                        color: AppColors.onSurfaceVariant,
-                      ),
-                    ),
-                    if (book.namaKategori != null) ...[
-                      const SizedBox(height: AppSpacing.xs),
-                      Text(
-                        book.namaKategori!,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTypography.labelSm.copyWith(
-                          color: AppColors.accent,
+                      const SizedBox(width: 4),
+                      AppBadge(
+                        text: isAvailable ? 'Available' : 'Borrowed',
+                        variant: isAvailable
+                            ? AppBadgeVariant.success
+                            : AppBadgeVariant.warning,
+                        fontSize: 10,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 7,
+                          vertical: 3,
                         ),
                       ),
                     ],
-                  ],
-                ),
+                  ),
+                ],
               ),
-            ],
+            ),
           ),
         ),
       ),
@@ -489,14 +579,15 @@ class _KatalogScreenState extends ConsumerState<KatalogScreen> {
 
 class _StickyFilterDelegate extends SliverPersistentHeaderDelegate {
   final Widget child;
+  final double extent;
 
-  _StickyFilterDelegate({required this.child});
-
-  @override
-  double get minExtent => 120;
+  _StickyFilterDelegate({required this.child, required this.extent});
 
   @override
-  double get maxExtent => 120;
+  double get minExtent => extent;
+
+  @override
+  double get maxExtent => extent;
 
   @override
   Widget build(
@@ -508,12 +599,6 @@ class _StickyFilterDelegate extends SliverPersistentHeaderDelegate {
   }
 
   @override
-  bool shouldRebuild(covariant _StickyFilterDelegate oldDelegate) => true;
-}
-
-class _IndexedBook {
-  final BukuEntity book;
-  final int index;
-
-  _IndexedBook(this.book, this.index);
+  bool shouldRebuild(covariant _StickyFilterDelegate oldDelegate) =>
+      oldDelegate.extent != extent || oldDelegate.child != child;
 }

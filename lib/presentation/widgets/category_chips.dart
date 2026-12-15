@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import '../../core/theme/app_colors.dart';
-import '../../core/theme/app_spacing.dart';
-import '../../core/theme/app_radius.dart';
-import '../../core/theme/app_typography.dart';
 import '../../core/theme/app_motion.dart';
+import '../../core/theme/app_radius.dart';
+import '../../core/theme/app_spacing.dart';
+import '../../core/theme/app_typography.dart';
 
 class CategoryChip extends StatefulWidget {
   final String label;
@@ -26,36 +26,51 @@ class _CategoryChipState extends State<CategoryChip> {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTapDown: (_) => setState(() => _isPressed = true),
-      onTapUp: (_) => setState(() => _isPressed = false),
-      onTapCancel: () => setState(() => _isPressed = false),
-      onTap: widget.onTap,
-      child: AnimatedScale(
-        scale: _isPressed ? AppMotion.pressScale : 1.0,
-        duration: AppMotion.fast,
-        child: AnimatedContainer(
-          duration: AppMotion.fast,
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.md,
-            vertical: AppSpacing.sm,
-          ),
-          decoration: BoxDecoration(
-            color: widget.isSelected
-                ? AppColors.primary
-                : AppColors.surfaceContainer,
-            borderRadius: AppRadius.badge,
-            border: widget.isSelected
-                ? null
-                : Border.all(color: AppColors.outlineVariant, width: 1),
-          ),
-          child: Text(
-            widget.label,
-            style: AppTypography.labelMd.copyWith(
-              color: widget.isSelected
-                  ? AppColors.onPrimary
-                  : AppColors.primary,
-              fontWeight: FontWeight.w600,
+    return Semantics(
+      button: true,
+      selected: widget.isSelected,
+      label: widget.label,
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: AppRadius.badge,
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: widget.onTap,
+          onHighlightChanged: (highlighted) =>
+              setState(() => _isPressed = highlighted),
+          borderRadius: AppRadius.badge,
+          child: AnimatedScale(
+            scale: _isPressed ? AppMotion.pressScale : 1.0,
+            duration: AppMotion.fast,
+            child: AnimatedContainer(
+              duration: AppMotion.fast,
+              constraints: const BoxConstraints(minHeight: 44),
+              alignment: Alignment.center,
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.md,
+                vertical: 10,
+              ),
+              decoration: BoxDecoration(
+                color: widget.isSelected
+                    ? AppColors.primary
+                    : AppColors.surfaceContainerLowest,
+                borderRadius: AppRadius.badge,
+                border: Border.all(
+                  color: widget.isSelected
+                      ? AppColors.primary
+                      : AppColors.outlineVariant,
+                ),
+              ),
+              child: Text(
+                widget.label,
+                style: AppTypography.labelMd.copyWith(
+                  color: widget.isSelected
+                      ? AppColors.onPrimary
+                      : AppColors.onSurface,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: 0.1,
+                ),
+              ),
             ),
           ),
         ),
@@ -79,7 +94,7 @@ class CategoryChipsScroll extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      height: 38,
+      height: 44,
       child: ListView.separated(
         key: const PageStorageKey('category_chips_scroll'),
         scrollDirection: Axis.horizontal,

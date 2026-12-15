@@ -1,27 +1,24 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:go_router/go_router.dart';
-
 import 'package:intl/intl.dart';
 
-import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_spacing.dart';
-import '../../../core/theme/app_radius.dart';
-import '../../../core/theme/app_typography.dart';
-import '../../../core/theme/app_effects.dart';
 import '../../../core/routes/route_names.dart';
+import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_radius.dart';
+import '../../../core/theme/app_spacing.dart';
+import '../../../core/theme/app_typography.dart';
 import '../../../core/utils/date_utils.dart';
 import '../../../domain/entities/buku_entity.dart';
 import '../../providers/auth_provider.dart';
-import '../../providers/peminjaman_provider.dart';
-import '../../providers/dashboard_provider.dart';
 import '../../providers/book_detail_provider.dart';
+import '../../providers/dashboard_provider.dart';
+import '../../providers/peminjaman_provider.dart';
 import '../../providers/related_books_provider.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/book_card.dart';
+import '../../widgets/book_cover_thumbnail.dart';
 import '../../widgets/section_header.dart';
-import '../../widgets/procedural_book_cover.dart';
 
 class BookDetailScreen extends ConsumerStatefulWidget {
   final BukuEntity? book;
@@ -44,23 +41,25 @@ class _BookDetailScreenState extends ConsumerState<BookDetailScreen> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
       ref.read(bookDetailProvider(_bookId).notifier).loadBuku(_bookId);
     });
   }
 
-  // Helper method to get the latest book data without causing build mutations
   BukuEntity? _getCurrentBook(BookDetailState detail) {
     final detailBook = detail.book;
     if (detailBook != null && widget.book != null) {
       return detailBook.copyWith(
         stokTersedia: detailBook.stokTersedia ?? widget.book!.stokTersedia,
         totalSalinan: detailBook.totalSalinan ?? widget.book!.totalSalinan,
+        kodeDdc: detailBook.kodeDdc ?? widget.book!.kodeDdc,
       );
     }
     return detailBook ?? widget.book;
   }
 
-  BukuEntity get currentBook => _getCurrentBook(ref.read(bookDetailProvider(_bookId))) ?? widget.book!;
+  BukuEntity get currentBook =>
+      _getCurrentBook(ref.read(bookDetailProvider(_bookId))) ?? widget.book!;
 
   @override
   Widget build(BuildContext context) {
@@ -69,68 +68,71 @@ class _BookDetailScreenState extends ConsumerState<BookDetailScreen> {
 
     if (book == null) {
       return const Scaffold(
+        backgroundColor: AppColors.background,
         body: Center(child: CircularProgressIndicator()),
       );
     }
 
-    final isAvailable = (book.stokTersedia ?? 0) > 0 && book.status == 'aktif';
+    final isAvailable =
+        (book.stokTersedia ?? book.jumlah) > 0 && book.status == 'aktif';
     final relatedState = ref.watch(relatedBooksProvider(_bookId));
 
     return Scaffold(
       backgroundColor: AppColors.background,
+      appBar: AppBar(
+        backgroundColor: AppColors.background,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        surfaceTintColor: Colors.transparent,
+        leadingWidth: 68,
+        leading: Center(
+          child: _BackButton(
+            onPressed: () {
+              if (context.canPop()) {
+                context.pop();
+              } else {
+                context.go(RouteNames.katalog);
+              }
+            },
+          ),
+        ),
+        title: const Text('Book Detail'),
+        centerTitle: true,
+      ),
       body: CustomScrollView(
         slivers: [
-          // Hero Cover AppBar
-          SliverAppBar(
-            expandedHeight: 220,
-            pinned: true,
-            stretch: true,
-            backgroundColor: AppColors.primary,
-            surfaceTintColor: AppColors.surfaceContainerLowest,
-            leading: _BackButton(),
-            flexibleSpace: FlexibleSpaceBar(
-              stretchModes: const [StretchMode.fadeTitle, StretchMode.zoomBackground],
-              background: _buildHeroCover(),
-            ),
-          ),
-
-          // Content
           SliverToBoxAdapter(
             child: Padding(
-              padding: const EdgeInsets.all(AppSpacing.md),
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.md,
+                AppSpacing.sm,
+                AppSpacing.md,
+                AppSpacing.xl,
+              ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   if (detail.errorMessage.isNotEmpty && detail.book == null)
                     _buildErrorBanner(detail.errorMessage),
-
-                  // Title & Meta
-                  _buildTitleSection(),
+                  _buildCoverShowcase(book),
+                  const SizedBox(height: AppSpacing.md),
+                  _buildCategoryLabel(book),
+                  const SizedBox(height: AppSpacing.md),
+                  _buildMetadataStrip(book, isAvailable),
                   const SizedBox(height: AppSpacing.lg),
-
-                  // Description
-                  if (currentBook.deskripsi != null && currentBook.deskripsi!.isNotEmpty)
-                    _buildDescriptionSection()
-                  else
-                    const SizedBox.shrink(),
-
-                  // Detail Card
-                  _buildDetailCard(),
-
+                  if (book.deskripsi != null && book.deskripsi!.isNotEmpty)
+                    _buildDescriptionSection(book),
+                  _buildPublicationAndCopyInfo(book),
                   const SizedBox(height: AppSpacing.xl),
-
-                  _buildRelatedSection(context, relatedState),
-
-                  const SizedBox(height: AppSpacing.xl + AppSpacing.lg),
+                  _buildRelatedSection(context, book, relatedState),
                 ],
               ),
             ),
           ),
         ],
       ),
-
-      // Sticky Action Bar
-      bottomNavigationBar: isAvailable ? _buildActionBar() : _buildUnavailableBar(),
+      bottomNavigationBar:
+          isAvailable ? _buildActionBar() : _buildUnavailableBar(),
     );
   }
 
@@ -145,43 +147,353 @@ class _BookDetailScreenState extends ConsumerState<BookDetailScreen> {
       ),
       child: Row(
         children: [
-          Icon(Icons.error_outline, color: AppColors.error, size: 20),
+          const Icon(Icons.error_outline, color: AppColors.error, size: 20),
           const SizedBox(width: AppSpacing.sm),
           Expanded(
             child: Text(
               'Failed to load details: $message',
-              style: AppTypography.bodyMedium.copyWith(color: AppColors.onErrorContainer),
+              style: AppTypography.bodyMedium.copyWith(
+                color: AppColors.onErrorContainer,
+              ),
             ),
           ),
           TextButton(
-            onPressed: () => ref.read(bookDetailProvider(currentBook.id).notifier).loadBuku(currentBook.id),
-            child: Text('Try Again', style: TextStyle(color: AppColors.error)),
+            onPressed: () => ref
+                .read(bookDetailProvider(currentBook.id).notifier)
+                .loadBuku(currentBook.id),
+            child: const Text(
+              'Try Again',
+              style: TextStyle(color: AppColors.error),
+            ),
           ),
         ],
       ),
     );
   }
 
-  Widget _buildRelatedSection(BuildContext context, RelatedBooksState relatedState) {
+  Widget _buildCoverShowcase(BukuEntity book) {
+    final ddc = book.kodeDdc?.trim();
+    final accentLabel = (ddc != null && ddc.isNotEmpty)
+        ? 'DDC $ddc'
+        : 'LIBRARY COLLECTION';
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(AppSpacing.lg),
+      decoration: BoxDecoration(
+        color: AppColors.primary,
+        borderRadius: AppRadius.card,
+      ),
+      child: Row(
+        children: [
+          Hero(
+            tag: 'book_cover_${book.id}',
+            child: BookCoverThumbnail(
+              coverUrl: book.coverUrl,
+              width: 96,
+              height: 132,
+              iconSize: 38,
+              borderRadius: AppRadius.rMd,
+            ),
+          ),
+          const SizedBox(width: AppSpacing.md),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  accentLabel,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTypography.labelMd.copyWith(
+                    color: AppColors.accentLight,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.9,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Container(
+                  width: 36,
+                  height: 3,
+                  decoration: BoxDecoration(
+                    color: AppColors.accentLight,
+                    borderRadius: AppRadius.rXs,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  book.judul,
+                  maxLines: 3,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTypography.headlineSm.copyWith(
+                    color: AppColors.onPrimary,
+                    fontWeight: FontWeight.w700,
+                    height: 1.25,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  book.penulis.isNotEmpty ? book.penulis : 'Unknown Author',
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTypography.bodyMd.copyWith(
+                    color: AppColors.inputBorder,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCategoryLabel(BukuEntity book) {
+    final category = (book.namaKategori != null && book.namaKategori!.trim().isNotEmpty)
+        ? book.namaKategori!.trim().toUpperCase()
+        : 'GENERAL COLLECTION';
+    return Text(
+      category,
+      style: AppTypography.labelMd.copyWith(
+        color: AppColors.accentText,
+        fontWeight: FontWeight.w700,
+        letterSpacing: 0.8,
+      ),
+    );
+  }
+
+  Widget _buildMetadataStrip(BukuEntity book, bool isAvailable) {
+    final stockValue = isAvailable
+        ? '${book.stokTersedia ?? book.jumlah} Available'
+        : 'Borrowed';
+    final shelfValue =
+        (book.namaLokasi != null && book.namaLokasi!.trim().isNotEmpty)
+            ? book.namaLokasi!.trim()
+            : '-';
+    final ddcValue = (book.kodeDdc != null && book.kodeDdc!.trim().isNotEmpty)
+        ? book.kodeDdc!.trim()
+        : '-';
+
+    return Container(
+      decoration: BoxDecoration(
+        color: AppColors.surfaceContainerLowest,
+        borderRadius: AppRadius.rMd,
+        border: Border.all(color: AppColors.outlineVariant),
+      ),
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
+      child: IntrinsicHeight(
+        child: Row(
+          children: [
+            Expanded(
+              child: _MetadataColumn(
+                label: 'Stock',
+                value: stockValue,
+                valueStyle: AppTypography.titleMd.copyWith(
+                  color: isAvailable ? AppColors.accentText : AppColors.warning,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+            const VerticalDivider(
+              width: 1,
+              thickness: 1,
+              color: AppColors.outlineVariant,
+            ),
+            Expanded(
+              child: _MetadataColumn(
+                label: 'Shelf',
+                value: shelfValue,
+                valueStyle: AppTypography.titleMd.copyWith(
+                  color: AppColors.onSurface,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+            const VerticalDivider(
+              width: 1,
+              thickness: 1,
+              color: AppColors.outlineVariant,
+            ),
+            Expanded(
+              child: _MetadataColumn(
+                label: 'DDC',
+                value: ddcValue,
+                valueStyle: AppTypography.dataSm.copyWith(
+                  color: AppColors.onSurface,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildDescriptionSection(BukuEntity book) {
+    final description = book.deskripsi!;
+    final isLong = _calculateLines(description) > _descriptionMaxLines;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              'Synopsis',
+              style: AppTypography.titleLg.copyWith(
+                fontWeight: FontWeight.w700,
+                color: AppColors.onSurface,
+              ),
+            ),
+            if (isLong)
+              TextButton(
+                onPressed: () => setState(
+                  () => _isDescriptionExpanded = !_isDescriptionExpanded,
+                ),
+                style: TextButton.styleFrom(
+                  foregroundColor: AppColors.accentText,
+                  minimumSize: const Size(44, 44),
+                ),
+                child: Text(
+                  _isDescriptionExpanded ? 'Close' : 'Read more',
+                  style: AppTypography.bodyMedium.copyWith(
+                    color: AppColors.accentText,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+          ],
+        ),
+        const SizedBox(height: AppSpacing.xs),
+        Text(
+          description,
+          style: AppTypography.bodyMd.copyWith(
+            color: AppColors.onSurfaceVariant,
+            height: 1.6,
+          ),
+          maxLines: _isDescriptionExpanded ? null : _descriptionMaxLines,
+          overflow:
+              _isDescriptionExpanded ? TextOverflow.visible : TextOverflow.ellipsis,
+        ),
+        const SizedBox(height: AppSpacing.lg),
+      ],
+    );
+  }
+
+  int _calculateLines(String text) {
+    return (text.length / 38).ceil();
+  }
+
+  Widget _buildPublicationAndCopyInfo(BukuEntity book) {
+    final publisher =
+        book.penerbit.trim().isNotEmpty ? book.penerbit.trim() : '-';
+    final year = book.tahunTerbit > 0 ? book.tahunTerbit.toString() : '-';
+
+    final subject = book.namaSubjek?.trim();
+    final ddc = book.kodeDdc?.trim();
+    final String subjectDdc;
+    if (subject != null && subject.isNotEmpty && ddc != null && ddc.isNotEmpty) {
+      subjectDdc = '$subject (DDC $ddc)';
+    } else if (subject != null && subject.isNotEmpty) {
+      subjectDdc = subject;
+    } else if (ddc != null && ddc.isNotEmpty) {
+      subjectDdc = 'DDC $ddc';
+    } else {
+      subjectDdc = '-';
+    }
+
+    final nomorSalinan = book.nomorSalinan?.trim();
+    final totalSalinan = book.totalSalinan;
+    final String copyInfo;
+    if (nomorSalinan != null &&
+        nomorSalinan.isNotEmpty &&
+        totalSalinan != null) {
+      copyInfo = 'Copy #$nomorSalinan ($totalSalinan total)';
+    } else if (totalSalinan != null) {
+      copyInfo = '$totalSalinan ${totalSalinan == 1 ? 'copy' : 'copies'}';
+    } else if (nomorSalinan != null && nomorSalinan.isNotEmpty) {
+      copyInfo = 'Copy #$nomorSalinan';
+    } else {
+      copyInfo = '1 copy';
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Publication & Copy Info',
+          style: AppTypography.titleLg.copyWith(
+            fontWeight: FontWeight.w700,
+            color: AppColors.onSurface,
+          ),
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        Container(
+          decoration: BoxDecoration(
+            color: AppColors.surfaceContainerLowest,
+            borderRadius: AppRadius.rMd,
+            border: Border.all(color: AppColors.outlineVariant),
+          ),
+          child: Column(
+            children: [
+              _DetailRow(
+                icon: Icons.business_outlined,
+                label: 'Publisher',
+                value: publisher,
+              ),
+              _DetailDivider(),
+              _DetailRow(
+                icon: Icons.calendar_today_outlined,
+                label: 'Year',
+                value: year,
+              ),
+              _DetailDivider(),
+              _DetailRow(
+                icon: Icons.subject_outlined,
+                label: 'Subject / DDC',
+                value: subjectDdc,
+              ),
+              _DetailDivider(),
+              _DetailRow(
+                icon: Icons.collections_bookmark_outlined,
+                label: 'Copy / Salinan',
+                value: copyInfo,
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildRelatedSection(
+    BuildContext context,
+    BukuEntity activeBook,
+    RelatedBooksState relatedState,
+  ) {
+    final textScale = MediaQuery.textScalerOf(context).scale(1.0).clamp(1.0, 1.8);
+    final relatedListHeight = 232.0 + (textScale - 1.0) * 68.0;
+
     if (relatedState.isLoading) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           SectionHeader(
             title: 'Related Books',
-            actionLabel: 'View All',
-            onAction: () => context.push(RouteNames.katalog),
+            actionLabel: 'See all',
+            onAction: () => context.go(RouteNames.katalog),
           ),
           const SizedBox(height: AppSpacing.sm),
           SizedBox(
-            height: 210,
+            height: relatedListHeight,
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.only(right: AppSpacing.md),
               itemCount: 4,
               separatorBuilder: (_, __) => const SizedBox(width: AppSpacing.md),
               itemBuilder: (_, __) => SizedBox(
-                width: 150,
+                width: 152,
                 child: _buildRelatedSkeleton(),
               ),
             ),
@@ -197,18 +509,25 @@ class _BookDetailScreenState extends ConsumerState<BookDetailScreen> {
           SectionHeader(
             title: 'Related Books',
             actionLabel: 'Try Again',
-            onAction: () => ref.read(relatedBooksProvider(currentBook.id).notifier).loadRelatedBooks(currentBook.id),
+            onAction: () => ref
+                .read(relatedBooksProvider(activeBook.id).notifier)
+                .loadRelatedBooks(activeBook.id),
           ),
           const SizedBox(height: AppSpacing.sm),
           Container(
-            height: 210,
+            width: double.infinity,
             padding: const EdgeInsets.all(AppSpacing.md),
-            child: Center(
-              child: Text(
-                relatedState.errorMessage,
-                style: AppTypography.bodyMedium.copyWith(color: AppColors.onSurfaceVariant),
-                textAlign: TextAlign.center,
+            decoration: BoxDecoration(
+              color: AppColors.surfaceContainerLowest,
+              borderRadius: AppRadius.rMd,
+              border: Border.all(color: AppColors.outlineVariant),
+            ),
+            child: Text(
+              relatedState.errorMessage,
+              style: AppTypography.bodyMedium.copyWith(
+                color: AppColors.onSurfaceVariant,
               ),
+              textAlign: TextAlign.center,
             ),
           ),
         ],
@@ -225,33 +544,32 @@ class _BookDetailScreenState extends ConsumerState<BookDetailScreen> {
       children: [
         SectionHeader(
           title: 'Related Books',
-          actionLabel: 'View All',
-          onAction: () => context.push(RouteNames.katalog),
+          actionLabel: 'See all',
+          onAction: () => context.go(RouteNames.katalog),
         ),
         const SizedBox(height: AppSpacing.sm),
         SizedBox(
-          height: 210,
+          height: relatedListHeight,
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.only(right: AppSpacing.md),
             itemCount: books.length,
             separatorBuilder: (_, __) => const SizedBox(width: AppSpacing.md),
             itemBuilder: (context, index) {
-              final book = books[index];
+              final relatedBook = books[index];
               return SizedBox(
-                width: 150,
+                width: 152,
                 child: BookCard(
-                  title: book.judul,
-                  author: book.penulis,
-                  coverUrl: book.coverUrl,
-                  coverColor: _getCoverColor(book.id),
-                  isAvailable: (book.stokTersedia ?? 0) > 0,
-                  bookId: book.id,
+                  title: relatedBook.judul,
+                  author: relatedBook.penulis,
+                  coverUrl: relatedBook.coverUrl,
+                  isAvailable:
+                      (relatedBook.stokTersedia ?? relatedBook.jumlah) > 0,
+                  bookId: relatedBook.id,
                   isGridMode: true,
-                  heroTag: 'book_cover_${book.id}',
+                  heroTag: 'related_book_cover_${activeBook.id}_${relatedBook.id}',
                   onTap: () => context.push(
-                    '/katalog/${book.id}',
-                    extra: book,
+                    '/katalog/${relatedBook.id}',
+                    extra: relatedBook,
                   ),
                 ),
               );
@@ -264,286 +582,39 @@ class _BookDetailScreenState extends ConsumerState<BookDetailScreen> {
 
   Widget _buildRelatedSkeleton() {
     return Container(
-      width: 150,
+      width: 152,
       decoration: BoxDecoration(
-        color: AppColors.surfaceContainer,
+        color: AppColors.surfaceContainerLowest,
         borderRadius: AppRadius.card,
+        border: Border.all(color: AppColors.outlineVariant),
       ),
+      padding: const EdgeInsets.all(10),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Expanded(
             child: Container(
               decoration: BoxDecoration(
-                color: AppColors.surfaceContainerHigh,
-                borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.md)),
+                color: AppColors.surfaceContainerLow,
+                borderRadius: AppRadius.rMd,
               ),
             ),
           ),
-          Padding(
-            padding: const EdgeInsets.all(AppSpacing.md),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Container(
-                  height: 16,
-                  width: double.infinity,
-                  color: AppColors.surfaceContainerHigh,
-                ),
-                const SizedBox(height: 8),
-                Container(
-                  height: 12,
-                  width: 80,
-                  color: AppColors.surfaceContainerHigh,
-                ),
-              ],
-            ),
+          const SizedBox(height: 10),
+          Container(
+            height: 14,
+            width: double.infinity,
+            color: AppColors.surfaceContainer,
+          ),
+          const SizedBox(height: 6),
+          Container(
+            height: 12,
+            width: 80,
+            color: AppColors.surfaceContainer,
           ),
         ],
       ),
     );
-  }
-
-  Widget _buildHeroCover() {
-    final coverUrl = currentBook.coverUrl;
-    final heroTag = 'book_cover_${currentBook.id}';
-
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        // Background color/shimmer
-        Container(
-          decoration: BoxDecoration(
-            color: _getCoverColor(currentBook.id).withValues(alpha: 0.15),
-          ),
-        ),
-
-        // Subtle radial ambient gradient
-        Positioned.fill(
-          child: IgnorePointer(
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: AppGradients.heroCenterRadial(
-                  primaryColor: AppColors.primary.withValues(alpha: 0.06),
-                  accentColor: AppColors.accent.withValues(alpha: 0.03),
-                  radius: 0.85,
-                ),
-              ),
-            ),
-          ),
-        ),
-
-        // Cover Image
-        if (coverUrl != null && coverUrl.isNotEmpty)
-          Hero(
-            tag: heroTag,
-            child: CachedNetworkImage(
-              imageUrl: coverUrl,
-              fit: BoxFit.cover,
-              width: double.infinity,
-              height: double.infinity,
-              placeholder: (context, url) => _buildCoverPlaceholder(),
-              errorWidget: (context, url, error) => _buildCoverPlaceholder(),
-            ),
-          )
-        else
-          _buildCoverPlaceholder(),
-
-        // Gradient overlay at bottom for title readability when stretched
-        Positioned(
-          bottom: 0,
-          left: 0,
-          right: 0,
-          child: Container(
-            height: 120,
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.bottomCenter,
-                end: Alignment.topCenter,
-                colors: [
-                  AppColors.primary.withValues(alpha: 0.85),
-                  AppColors.primary.withValues(alpha: 0),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildCoverPlaceholder() {
-    return Center(
-      child: ProceduralBookCover(
-        title: currentBook.judul,
-        author: currentBook.penulis,
-        bookId: currentBook.id,
-        width: 140,
-        height: 190,
-      ),
-    );
-  }
-
-  Widget _buildTitleSection() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          currentBook.judul,
-          style: AppTypography.headlineLgMobile.copyWith(
-            fontWeight: FontWeight.w700,
-            color: AppColors.onSurface,
-            height: 1.2,
-          ),
-        ),
-        const SizedBox(height: AppSpacing.xs),
-        Wrap(
-          spacing: AppSpacing.sm,
-          runSpacing: AppSpacing.xs,
-          children: [
-            _MetaChip(
-              icon: Icons.person,
-              label: currentBook.penulis,
-              onTap: () => _filterByAuthor(currentBook.penulis),
-            ),
-            if (currentBook.namaKategori != null)
-              _MetaChip(
-                icon: Icons.category_outlined,
-                label: currentBook.namaKategori!,
-                onTap: () => _filterByCategory(currentBook.namaKategori!),
-              ),
-            if (currentBook.tahunTerbit > 0)
-              _MetaChip(
-                icon: Icons.calendar_today_outlined,
-                label: currentBook.tahunTerbit.toString(),
-              ),
-            if (currentBook.rating != null && currentBook.rating! > 0)
-              _RatingChip(rating: currentBook.rating!),
-          ],
-        ),
-      ],
-    );
-  }
-
-  Widget _buildDescriptionSection() {
-    final description = currentBook.deskripsi!;
-    final isLong = _calculateLines(description) > _descriptionMaxLines;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text('Synopsis', style: AppTypography.heading3),
-            if (isLong)
-              TextButton(
-                onPressed: () => setState(() => _isDescriptionExpanded = !_isDescriptionExpanded),
-                style: TextButton.styleFrom(
-                  padding: EdgeInsets.zero,
-                  minimumSize: Size.zero,
-                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                ),
-                child: Text(
-                  _isDescriptionExpanded ? 'Close' : 'Read more',
-                  style: AppTypography.bodyMedium.copyWith(
-                    color: AppColors.primary,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-          ],
-        ),
-        const SizedBox(height: AppSpacing.xs),
-        Text(
-          description,
-          style: AppTypography.bodyLg.copyWith(
-            color: AppColors.onSurfaceVariant,
-            height: 1.6,
-          ),
-          maxLines: _isDescriptionExpanded ? null : _descriptionMaxLines,
-          overflow: _isDescriptionExpanded ? TextOverflow.visible : TextOverflow.ellipsis,
-        ),
-        const SizedBox(height: AppSpacing.lg),
-      ],
-    );
-  }
-
-  int _calculateLines(String text) {
-    // Rough estimation: average characters per line ~ 35-40
-    return (text.length / 38).ceil();
-  }
-
-  Widget _buildDetailCard() {
-    return Container(
-      decoration: BoxDecoration(
-        color: AppColors.surfaceContainerLowest,
-        borderRadius: AppRadius.rLg,
-        border: Border.all(color: AppColors.outlineVariant.withValues(alpha: 0.3)),
-      ),
-      child: Column(
-        children: [
-          _DetailRow(
-            icon: Icons.category_outlined,
-            label: 'Category',
-            value: currentBook.namaKategori ?? '-',
-          ),
-          _DetailDivider(),
-          _DetailRow(
-            icon: Icons.business_outlined,
-            label: 'Publisher',
-            value: currentBook.penerbit,
-          ),
-          _DetailDivider(),
-          _DetailRow(
-            icon: Icons.calendar_today_outlined,
-            label: 'Publication Year',
-            value: currentBook.tahunTerbit.toString(),
-          ),
-          if (currentBook.namaSubjek != null) ...[
-            _DetailDivider(),
-            _DetailRow(
-              icon: Icons.subject_outlined,
-              label: 'Subject',
-              value: currentBook.namaSubjek!,
-            ),
-          ],
-          _DetailDivider(),
-          _DetailRow(
-            icon: Icons.location_on_outlined,
-            label: 'Location',
-            value: currentBook.namaLokasi ?? '-',
-          ),
-          _DetailDivider(),
-          _DetailRow(
-            icon: Icons.inventory_2_outlined,
-            label: 'Status',
-            value: _getStatusLabel(),
-            valueStyle: AppTypography.bodyMedium.copyWith(
-              color: _getStatusColor(),
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  String _getStatusLabel() {
-    if ((currentBook.stokTersedia ?? 0) > 0 && currentBook.status == 'aktif') {
-      return 'Available (${currentBook.stokTersedia} copies)';
-    }
-    if (currentBook.status != 'aktif') {
-      return 'Inactive';
-    }
-    return 'Out of Stock';
-  }
-
-  Color _getStatusColor() {
-    if ((currentBook.stokTersedia ?? 0) > 0 && currentBook.status == 'aktif') {
-      return AppColors.success;
-    }
-    return AppColors.warning;
   }
 
   Widget _buildActionBar() {
@@ -554,25 +625,18 @@ class _BookDetailScreenState extends ConsumerState<BookDetailScreen> {
         AppSpacing.md,
         AppSpacing.md,
       ),
-      decoration: BoxDecoration(
+      decoration: const BoxDecoration(
         color: AppColors.surfaceContainerLowest,
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.shadowPrimary.withValues(alpha: 0.6),
-            blurRadius: 16,
-            offset: const Offset(0, -4),
-          ),
-        ],
         border: Border(
-          top: BorderSide(color: AppColors.outlineVariant.withValues(alpha: 0.2)),
+          top: BorderSide(color: AppColors.outlineVariant),
         ),
       ),
       child: SafeArea(
         top: false,
         child: AppButton(
-          label: 'Borrow',
-          type: AppButtonType.primary,
+          label: 'Borrow Book',
           isExpanded: true,
+          height: 50,
           icon: Icons.library_add_rounded,
           onPressed: () => _showBorrowDialog(context, ref),
         ),
@@ -583,17 +647,17 @@ class _BookDetailScreenState extends ConsumerState<BookDetailScreen> {
   Widget _buildUnavailableBar() {
     return Container(
       padding: const EdgeInsets.all(AppSpacing.md),
-      decoration: BoxDecoration(
+      decoration: const BoxDecoration(
         color: AppColors.surfaceContainerLowest,
         border: Border(
-          top: BorderSide(color: AppColors.outlineVariant.withValues(alpha: 0.2)),
+          top: BorderSide(color: AppColors.outlineVariant),
         ),
       ),
       child: SafeArea(
         top: false,
         child: Row(
           children: [
-            Icon(
+            const Icon(
               Icons.info_outline,
               color: AppColors.warning,
               size: 20,
@@ -653,7 +717,7 @@ class _BookDetailScreenState extends ConsumerState<BookDetailScreen> {
               children: [
                 Text(
                   'Due Date',
-                  style: AppTypography.labelMd.copyWith(color: AppColors.outline),
+                  style: AppTypography.labelMd.copyWith(color: AppColors.textMuted),
                 ),
                 const SizedBox(height: AppSpacing.xs),
                 InkWell(
@@ -674,26 +738,34 @@ class _BookDetailScreenState extends ConsumerState<BookDetailScreen> {
                   borderRadius: AppRadius.rMd,
                   child: Container(
                     padding: const EdgeInsets.symmetric(
-                       horizontal: AppSpacing.md,
+                      horizontal: AppSpacing.md,
                       vertical: AppSpacing.md,
                     ),
                     decoration: BoxDecoration(
-                      border: Border.all(color: AppColors.outlineVariant),
+                      border: Border.all(color: AppColors.inputBorder),
                       borderRadius: AppRadius.rMd,
                     ),
                     child: Row(
                       children: [
-                        Icon(Icons.calendar_today_outlined, size: 20, color: AppColors.primary),
+                        const Icon(
+                          Icons.calendar_today_outlined,
+                          size: 20,
+                          color: AppColors.primary,
+                        ),
                         const SizedBox(width: AppSpacing.sm),
                         Expanded(
                           child: Text(
                             AppDateUtils.formatDate(selectedDue),
-                            style: AppTypography.bodyLarge.copyWith(fontWeight: FontWeight.w600),
+                            style: AppTypography.bodyLarge.copyWith(
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
                         ),
                         Text(
                           '($durasi ${durasi == 1 ? "day" : "days"})',
-                          style: AppTypography.bodySmall.copyWith(color: AppColors.primary),
+                          style: AppTypography.bodySmall.copyWith(
+                            color: AppColors.primary,
+                          ),
                         ),
                       ],
                     ),
@@ -702,12 +774,19 @@ class _BookDetailScreenState extends ConsumerState<BookDetailScreen> {
                 const SizedBox(height: AppSpacing.xs),
                 Text(
                   'Maximum 7 days',
-                  style: AppTypography.bodySmall.copyWith(color: AppColors.outline),
+                  style: AppTypography.bodySmall.copyWith(
+                    color: AppColors.textMuted,
+                  ),
                 ),
               ],
             ),
             actionsAlignment: MainAxisAlignment.center,
-            actionsPadding: const EdgeInsets.fromLTRB(AppSpacing.md, 0, AppSpacing.md, AppSpacing.md),
+            actionsPadding: const EdgeInsets.fromLTRB(
+              AppSpacing.md,
+              0,
+              AppSpacing.md,
+              AppSpacing.md,
+            ),
             actions: [
               Row(
                 children: [
@@ -715,33 +794,38 @@ class _BookDetailScreenState extends ConsumerState<BookDetailScreen> {
                     child: AppButton(
                       label: 'Cancel',
                       type: AppButtonType.outline,
-                      onPressed: isBorrowing ? null : () => Navigator.pop(dialogContext),
+                      onPressed:
+                          isBorrowing ? null : () => Navigator.pop(dialogContext),
                     ),
                   ),
                   const SizedBox(width: AppSpacing.md),
                   Expanded(
                     child: AppButton(
-                      label: isBorrowing ? 'Processing...' : 'Borrow',
-                      type: AppButtonType.primary,
+                      label: isBorrowing ? 'Processing...' : 'Borrow Book',
                       icon: isBorrowing ? null : Icons.library_add_rounded,
                       onPressed: isBorrowing
                           ? null
                           : () async {
                               setState(() => isBorrowing = true);
 
-                              final tglPinjam = DateFormat('yyyy-MM-dd').format(now);
-                              final tglJatuhTempo = DateFormat('yyyy-MM-dd').format(selectedDue);
+                              final tglPinjam =
+                                  DateFormat('yyyy-MM-dd').format(now);
+                              final tglJatuhTempo =
+                                  DateFormat('yyyy-MM-dd').format(selectedDue);
 
-                              await ref.read(peminjamanProvider.notifier).createPeminjaman(
-                                userId: user.id,
-                                bukuIds: [currentBook.id],
-                                tglPinjam: tglPinjam,
-                                tglJatuhTempo: tglJatuhTempo,
-                              );
+                              await ref
+                                  .read(peminjamanProvider.notifier)
+                                  .createPeminjaman(
+                                    userId: user.id,
+                                    bukuIds: [currentBook.id],
+                                    tglPinjam: tglPinjam,
+                                    tglJatuhTempo: tglJatuhTempo,
+                                  );
 
                               if (!context.mounted) return;
 
-                              final error = ref.read(peminjamanProvider).errorMessage;
+                              final error =
+                                  ref.read(peminjamanProvider).errorMessage;
                               if (error.isEmpty) {
                                 ref.invalidate(dashboardProvider);
                               }
@@ -755,9 +839,12 @@ class _BookDetailScreenState extends ConsumerState<BookDetailScreen> {
                                         : 'Successfully borrowed "${currentBook.judul}"!',
                                   ),
                                   behavior: SnackBarBehavior.floating,
-                                  shape: RoundedRectangleBorder(borderRadius: AppRadius.rMd),
-                                  backgroundColor:
-                                      error.isNotEmpty ? AppColors.error : AppColors.success,
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: AppRadius.rMd,
+                                  ),
+                                  backgroundColor: error.isNotEmpty
+                                      ? AppColors.error
+                                      : AppColors.success,
                                 ),
                               );
                             },
@@ -771,132 +858,75 @@ class _BookDetailScreenState extends ConsumerState<BookDetailScreen> {
       ),
     );
   }
-
-  void _filterByAuthor(String author) {
-    // Navigate to katalog with author filter
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('Filter author: $author'),
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
-  }
-
-  void _filterByCategory(String category) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('Filter category: $category'),
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
-  }
-
-  Color _getCoverColor(int id) {
-    final colors = [
-      const Color(0xFF6C63FF),
-      const Color(0xFF00B894),
-      const Color(0xFFE17055),
-      const Color(0xFF74B9FF),
-      const Color(0xFFA29BFE),
-      const Color(0xFFFD79A8),
-    ];
-    return colors[id % colors.length];
-  }
 }
-
-// ===== Helper Widgets =====
 
 class _BackButton extends StatelessWidget {
+  final VoidCallback onPressed;
+
+  const _BackButton({required this.onPressed});
+
   @override
   Widget build(BuildContext context) {
-    return IconButton(
-      onPressed: () => Navigator.pop(context),
-      icon: const Icon(Icons.arrow_back_rounded, color: Colors.white, size: 22),
-      style: IconButton.styleFrom(
-        backgroundColor: Colors.white.withValues(alpha: 0.2),
-        foregroundColor: Colors.white,
-        shape: const CircleBorder(),
-        padding: const EdgeInsets.all(12),
-        minimumSize: const Size(48, 48),
+    return Semantics(
+      button: true,
+      label: 'Back',
+      child: SizedBox(
+        width: 44,
+        height: 44,
+        child: Material(
+          color: AppColors.surfaceContainerLowest,
+          shape: RoundedRectangleBorder(
+            borderRadius: AppRadius.rMd,
+            side: const BorderSide(color: AppColors.outlineVariant),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onPressed,
+            borderRadius: AppRadius.rMd,
+            child: const Center(
+              child: Icon(
+                Icons.arrow_back_rounded,
+                color: AppColors.primary,
+                size: 20,
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }
 }
 
-class _MetaChip extends StatelessWidget {
-  final IconData icon;
+class _MetadataColumn extends StatelessWidget {
   final String label;
-  final VoidCallback? onTap;
+  final String value;
+  final TextStyle valueStyle;
 
-  const _MetaChip({
-    required this.icon,
+  const _MetadataColumn({
     required this.label,
-    this.onTap,
+    required this.value,
+    required this.valueStyle,
   });
 
   @override
   Widget build(BuildContext context) {
-    final child = Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(icon, size: 14, color: AppColors.outline),
-        const SizedBox(width: 4),
-        Text(
-          label,
-          style: AppTypography.bodySmall.copyWith(
-            color: AppColors.onSurfaceVariant,
-            fontWeight: FontWeight.w500,
-          ),
-        ),
-      ],
-    );
-
-    if (onTap != null) {
-      return InkWell(
-        onTap: onTap,
-        borderRadius: AppRadius.rPill,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm, vertical: AppSpacing.xs),
-          child: child,
-        ),
-      );
-    }
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm, vertical: AppSpacing.xs),
-      decoration: BoxDecoration(
-        color: AppColors.surfaceContainerHigh,
-        borderRadius: AppRadius.rPill,
-      ),
-      child: child,
-    );
-  }
-}
-
-class _RatingChip extends StatelessWidget {
-  final double rating;
-
-  const _RatingChip({required this.rating});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm, vertical: AppSpacing.xs),
-      decoration: BoxDecoration(
-        color: AppColors.warningLight,
-        borderRadius: AppRadius.rPill,
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          const Icon(Icons.star, size: 14, color: AppColors.warning),
-          const SizedBox(width: 4),
           Text(
-            rating.toStringAsFixed(1),
-            style: AppTypography.bodySmall.copyWith(
-              color: AppColors.warning,
-              fontWeight: FontWeight.w600,
-            ),
+            label,
+            style: AppTypography.bodySmall.copyWith(color: AppColors.textMuted),
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 4),
+          Text(
+            value,
+            style: valueStyle,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
           ),
         ],
       ),
@@ -908,23 +938,24 @@ class _DetailRow extends StatelessWidget {
   final IconData icon;
   final String label;
   final String value;
-  final TextStyle? valueStyle;
 
   const _DetailRow({
     required this.icon,
     required this.label,
     required this.value,
-    this.valueStyle,
   });
 
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: AppSpacing.sm),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.md,
+        vertical: AppSpacing.md,
+      ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, size: 20, color: AppColors.outline),
+          Icon(icon, size: 20, color: AppColors.primary),
           const SizedBox(width: AppSpacing.md),
           Expanded(
             child: Column(
@@ -932,12 +963,17 @@ class _DetailRow extends StatelessWidget {
               children: [
                 Text(
                   label,
-                  style: AppTypography.bodySmall.copyWith(color: AppColors.outline),
+                  style: AppTypography.bodySmall.copyWith(
+                    color: AppColors.textMuted,
+                  ),
                 ),
                 const SizedBox(height: 2),
                 Text(
                   value,
-                  style: valueStyle ?? AppTypography.bodyMedium.copyWith(color: AppColors.onSurface),
+                  style: AppTypography.bodyMedium.copyWith(
+                    color: AppColors.onSurface,
+                    fontWeight: FontWeight.w500,
+                  ),
                 ),
               ],
             ),
@@ -951,12 +987,12 @@ class _DetailRow extends StatelessWidget {
 class _DetailDivider extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(left: 44),
+    return const Padding(
+      padding: EdgeInsets.only(left: 48),
       child: Divider(
         height: 1,
         thickness: 1,
-        color: AppColors.outlineVariant.withValues(alpha: 0.2),
+        color: AppColors.outlineVariant,
       ),
     );
   }

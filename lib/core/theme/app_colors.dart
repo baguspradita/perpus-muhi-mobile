@@ -3,31 +3,38 @@ import 'package:flutter/material.dart';
 abstract class AppColors {
   // ==================== DESIGN SYSTEM COLORS ====================
 
-  // Primary - Deep Navy (trust, knowledge, academia)
-  static const Color primary = Color(0xFF1A2A4A);
+  // Primary - Soft Academic Navy (trust, knowledge, academia)
+  static const Color primary = Color(0xFF1E3A5F);
   static const Color onPrimary = Color(0xFFFFFFFF);
-  static const Color primaryContainer = Color(0xFFD6E4F0);
+  static const Color primaryContainer = Color(0xFFDBEAFE);
   static const Color onPrimaryContainer = Color(0xFF0F172A);
   static const Color inversePrimary = Color(0xFF94A3B8);
 
-  // Accent - Warm Amber (warmth, highlights, CTAs) — single accent only
-  static const Color accent = Color(0xFFD4A843);
-  static const Color onAccent = Color(0xFF1A2A4A);
-  static const Color accentContainer = Color(0xFFFFF8E7);
-  static const Color onAccentContainer = Color(0xFF1A2A4A);
+  // Accent - Calm Teal (highlights, focus, interactive links)
+  static const Color accent = Color(0xFF0F766E);
+  // Luminous mint-teal for dark #1E3A5F / #0F172A surfaces (7.78:1 / 12.07:1)
+  static const Color accentLight = Color(0xFF5EEAD4);
+  static const Color luminousAccent = accentLight;
+  // 5.47:1 on white, 5.23:1 on #F8FAFC
+  static const Color accentText = Color(0xFF0F766E);
+  static const Color onAccent = Color(0xFFFFFFFF);
+  static const Color accentContainer = Color(0xFFCCFBF1);
+  static const Color onAccentContainer = Color(0xFF134E4A);
 
-  // Semantic Colors (status only, not for general UI)
-  static const Color success = Color(0xFF059669);
+  // Semantic Colors (status only, not for general UI) - WCAG AA >= 4.5:1
+  static const Color success = Color(0xFF047857);
   static const Color onSuccess = Color(0xFFFFFFFF);
   static const Color successContainer = Color(0xFFD1FAE5);
   static const Color onSuccessContainer = Color(0xFF064E3B);
 
-  static const Color warning = Color(0xFFD97706);
+  static const Color warning = Color(0xFFB45309);
   static const Color onWarning = Color(0xFFFFFFFF);
   static const Color warningContainer = Color(0xFFFFF3C7);
   static const Color onWarningContainer = Color(0xFF78350F);
 
-  static const Color danger = Color(0xFFDC2626);
+  // 6.47:1 with white text, 5.91:1 on dangerContainer (#FEF2F2)
+  static const Color danger = Color(0xFFB91C1C);
+  static const Color dangerText = danger;
   static const Color onDanger = Color(0xFFFFFFFF);
   static const Color dangerContainer = Color(0xFFFEF2F2);
   static const Color onDangerContainer = Color(0xFF991B1B);
@@ -37,7 +44,7 @@ abstract class AppColors {
   static const Color infoContainer = Color(0xFFDBEAFE);
   static const Color onInfoContainer = Color(0xFF1E3A8A);
 
-  // Surface Scale (Material 3 Surface Tokens) - Warm Navy tinted
+  // Surface Scale (Material 3 Surface Tokens) - Crisp Academic Slate
   static const Color surface = Color(0xFFF8FAFC);
   static const Color surfaceDim = Color(0xFFE2E8F0);
   static const Color surfaceBright = Color(0xFFF8FAFC);
@@ -57,7 +64,8 @@ abstract class AppColors {
 
   // Outline
   static const Color outline = Color(0xFF94A3B8);
-  static const Color outlineVariant = Color(0xFFCBD5E1);
+  static const Color outlineVariant = Color(0xFFE2E8F0);
+  static const Color inputBorder = Color(0xFFCBD5E1);
 
   // Background
   static const Color background = Color(0xFFF8FAFC);
@@ -65,22 +73,22 @@ abstract class AppColors {
   static const Color surfaceVariant = Color(0xFFE2E8F0);
 
   // Fixed Variants
-  static const Color primaryFixed = Color(0xFFD6E4F0);
+  static const Color primaryFixed = Color(0xFFDBEAFE);
   static const Color primaryFixedDim = Color(0xFF94A3B8);
   static const Color onPrimaryFixed = Color(0xFF0F172A);
-  static const Color onPrimaryFixedVariant = Color(0xFF1A2A4A);
+  static const Color onPrimaryFixedVariant = Color(0xFF1E3A5F);
 
-  static const Color accentFixed = Color(0xFFFFF8E7);
-  static const Color accentFixedDim = Color(0xFFFDE68A);
-  static const Color onAccentFixed = Color(0xFF1A2A4A);
-  static const Color onAccentFixedVariant = Color(0xFFD4A843);
+  static const Color accentFixed = Color(0xFFCCFBF1);
+  static const Color accentFixedDim = Color(0xFF5EEAD4);
+  static const Color onAccentFixed = Color(0xFF134E4A);
+  static const Color onAccentFixedVariant = accentText;
 
   // Shadow (tinted navy, not black)
-  static const Color shadowPrimary = Color(0x1A1A2A4A);
+  static const Color shadowPrimary = Color(0x1A1E3A5F);
   static const Color shadowLight = Color(0x0D0F172A);
 
-  // Focus Ring
-  static const Color focusRing = Color(0xFFD4A843);
+  // Focus Ring (Calm Teal, 5.47:1 on white)
+  static const Color focusRing = Color(0xFF0F766E);
 
   // Status Colors (Semantic) - Legacy aliases
   static const Color successLight = Color(0xFFD1FAE5);
@@ -93,7 +101,7 @@ abstract class AppColors {
   static const Color textHeading = onSurface;
   static const Color textBody = onSurfaceVariant;
   static const Color textSecondary = onSurfaceVariant;
-  static const Color textMuted = outline;
+  static const Color textMuted = Color(0xFF64748B); // 4.76:1 on white, 4.55:1 on #F8FAFC
 
   // Old semantic color names (mapped to new danger/warning/success)
   static const Color error = danger;

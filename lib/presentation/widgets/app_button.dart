@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 
 import '../../core/theme/app_colors.dart';
-import '../../core/theme/app_spacing.dart';
-import '../../core/theme/app_radius.dart';
-import '../../core/theme/app_typography.dart';
 import '../../core/theme/app_motion.dart';
+import '../../core/theme/app_radius.dart';
+import '../../core/theme/app_spacing.dart';
+import '../../core/theme/app_typography.dart';
 
 /// Button variants following new design system
 /// - Filled: primary navy background, white text
@@ -120,7 +120,7 @@ class _AppButtonState extends State<AppButton>
   }
 
   EdgeInsets get _padding {
-    return EdgeInsets.symmetric(
+    return const EdgeInsets.symmetric(
       horizontal: AppSpacing.buttonPaddingHorizontal,
       vertical: AppSpacing.buttonPaddingVertical,
     );
@@ -203,7 +203,13 @@ class _AppButtonState extends State<AppButton>
                           ),
                           const SizedBox(width: AppSpacing.sm),
                         ],
-                        Text(widget.label),
+                        Flexible(
+                          child: Text(
+                            widget.label,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
                       ],
                     ),
             ),

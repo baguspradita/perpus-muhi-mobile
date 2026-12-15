@@ -4,14 +4,13 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/routes/route_names.dart';
 import '../../core/theme/app_colors.dart';
-import '../../core/theme/app_spacing.dart';
+import '../../core/theme/app_effects.dart';
 import '../../core/theme/app_radius.dart';
+import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_typography.dart';
 import '../../core/utils/validators.dart';
-import '../../core/theme/app_effects.dart';
 import '../providers/auth_provider.dart';
 import '../widgets/app_button.dart';
-import '../widgets/app_text_field.dart';
 
 class LoginPage extends ConsumerStatefulWidget {
   const LoginPage({super.key});
@@ -156,12 +155,13 @@ class _LoginPageState extends ConsumerState<LoginPage>
       children: [
         // Logo asset in rounded card
         Container(
-          width: 112,
-          height: 112,
+          width: 108,
+          height: 108,
           padding: const EdgeInsets.all(AppSpacing.md),
           decoration: BoxDecoration(
             color: AppColors.surfaceContainerLowest,
             borderRadius: AppRadius.rXl,
+            border: Border.all(color: AppColors.outlineVariant),
             boxShadow: AppGradients.elevation2,
           ),
           child: Image.asset(
@@ -171,7 +171,7 @@ class _LoginPageState extends ConsumerState<LoginPage>
         ),
         const SizedBox(height: AppSpacing.lg),
         Text(
-          'Welcome',
+          'Muhi Library',
           style: AppTypography.headlineLg.copyWith(
             fontWeight: FontWeight.w700,
             letterSpacing: -0.3,
@@ -179,12 +179,12 @@ class _LoginPageState extends ConsumerState<LoginPage>
           ),
           textAlign: TextAlign.center,
         ),
-        const SizedBox(height: AppSpacing.sm),
+        const SizedBox(height: AppSpacing.xs),
         Text(
-          'Sign in to Muhi Library',
+          'Sign in to your account',
           style: AppTypography.bodyLg.copyWith(
             color: AppColors.onSurfaceVariant,
-            height: 1.6,
+            height: 1.5,
           ),
           textAlign: TextAlign.center,
         ),
@@ -192,37 +192,111 @@ class _LoginPageState extends ConsumerState<LoginPage>
     );
   }
 
+  InputDecoration _buildInputDecoration({
+    required String labelText,
+    required String hintText,
+    required Widget prefixIcon,
+    Widget? suffixIcon,
+  }) {
+    return InputDecoration(
+      labelText: labelText,
+      hintText: hintText,
+      prefixIcon: prefixIcon,
+      suffixIcon: suffixIcon,
+      filled: true,
+      fillColor: AppColors.surfaceContainerLowest,
+      constraints: const BoxConstraints(minHeight: AppSpacing.buttonMinHeight),
+      contentPadding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.inputPaddingHorizontal,
+        vertical: AppSpacing.inputPaddingVertical,
+      ),
+      labelStyle: AppTypography.labelMd.copyWith(
+        color: AppColors.onSurfaceVariant,
+      ),
+      floatingLabelStyle: AppTypography.labelMd.copyWith(
+        color: AppColors.primary,
+      ),
+      hintStyle: AppTypography.bodyMd.copyWith(color: AppColors.textMuted),
+      errorStyle: AppTypography.bodySm.copyWith(color: AppColors.danger),
+      prefixIconColor: WidgetStateColor.resolveWith((states) {
+        return states.contains(WidgetState.focused)
+            ? AppColors.focusRing
+            : AppColors.onSurfaceVariant;
+      }),
+      suffixIconColor: WidgetStateColor.resolveWith((states) {
+        return states.contains(WidgetState.focused)
+            ? AppColors.focusRing
+            : AppColors.onSurfaceVariant;
+      }),
+      border: OutlineInputBorder(
+        borderRadius: AppRadius.input,
+        borderSide: const BorderSide(color: AppColors.inputBorder),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: AppRadius.input,
+        borderSide: const BorderSide(color: AppColors.inputBorder),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: AppRadius.input,
+        borderSide: const BorderSide(color: AppColors.focusRing, width: 2),
+      ),
+      errorBorder: OutlineInputBorder(
+        borderRadius: AppRadius.input,
+        borderSide: const BorderSide(color: AppColors.danger, width: 1.5),
+      ),
+      focusedErrorBorder: OutlineInputBorder(
+        borderRadius: AppRadius.input,
+        borderSide: const BorderSide(color: AppColors.danger, width: 2),
+      ),
+    );
+  }
+
   Widget _buildForm(AuthState authState) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        AppTextField(
-          labelText: 'Email',
-          hintText: 'name@email.com',
+        TextFormField(
           controller: _emailController,
           keyboardType: TextInputType.emailAddress,
-          prefixIcon: const Icon(Icons.email_outlined, size: 20),
+          textInputAction: TextInputAction.next,
+          autofillHints: const [AutofillHints.email],
+          style: AppTypography.bodyMd.copyWith(color: AppColors.onSurface),
+          decoration: _buildInputDecoration(
+            labelText: 'Email',
+            hintText: 'name@email.com',
+            prefixIcon: const Icon(Icons.email_outlined, size: 20),
+          ),
           validator: Validators.email,
+          onTapOutside: (_) => FocusScope.of(context).unfocus(),
         ),
         const SizedBox(height: AppSpacing.md),
-        AppTextField(
-          labelText: 'Password',
-          hintText: 'Enter your password',
+        TextFormField(
           controller: _passwordController,
           obscureText: _isPasswordHidden,
-          prefixIcon: const Icon(Icons.lock_rounded, size: 20),
-          suffixIcon: IconButton(
-            icon: Icon(
-              _isPasswordHidden
-                  ? Icons.visibility_rounded
-                  : Icons.visibility_off_rounded,
-              size: 20,
+          textInputAction: TextInputAction.done,
+          autofillHints: const [AutofillHints.password],
+          style: AppTypography.bodyMd.copyWith(color: AppColors.onSurface),
+          onFieldSubmitted: authState.isLoading ? null : (_) => _login(),
+          decoration: _buildInputDecoration(
+            labelText: 'Password',
+            hintText: 'Enter your password',
+            prefixIcon: const Icon(Icons.lock_outline_rounded, size: 20),
+            suffixIcon: IconButton(
+              constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+              tooltip: _isPasswordHidden ? 'Show password' : 'Hide password',
+              icon: Icon(
+                _isPasswordHidden
+                    ? Icons.visibility_rounded
+                    : Icons.visibility_off_rounded,
+                size: 20,
+              ),
+              onPressed: () {
+                setState(() => _isPasswordHidden = !_isPasswordHidden);
+              },
             ),
-            onPressed: () {
-              setState(() => _isPasswordHidden = !_isPasswordHidden);
-            },
           ),
           validator: Validators.password,
+          onTapOutside: (_) => FocusScope.of(context).unfocus(),
         ),
         if (authState.errorMessage.isNotEmpty) ...[
           const SizedBox(height: AppSpacing.md),
@@ -233,6 +307,7 @@ class _LoginPageState extends ConsumerState<LoginPage>
           label: 'Sign In',
           isExpanded: true,
           isLoading: authState.isLoading,
+          height: AppSpacing.buttonMinHeight,
           onPressed: _login,
         ),
       ],
@@ -244,21 +319,21 @@ class _LoginPageState extends ConsumerState<LoginPage>
       duration: const Duration(milliseconds: 300),
       padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
-        color: AppColors.error.withValues(alpha: 0.08),
+        color: AppColors.dangerContainer,
         borderRadius: AppRadius.rMd,
-        border: Border.all(color: AppColors.error.withValues(alpha: 0.2)),
+        border: Border.all(color: AppColors.danger.withValues(alpha: 0.25)),
       ),
       child: Row(
         children: [
           Container(
             padding: const EdgeInsets.all(6),
             decoration: BoxDecoration(
-              color: AppColors.error.withValues(alpha: 0.15),
+              color: AppColors.danger.withValues(alpha: 0.12),
               shape: BoxShape.circle,
             ),
             child: const Icon(
               Icons.error_outline,
-              color: AppColors.error,
+              color: AppColors.danger,
               size: 18,
             ),
           ),
@@ -266,7 +341,7 @@ class _LoginPageState extends ConsumerState<LoginPage>
           Expanded(
             child: Text(
               message,
-              style: AppTypography.bodyMedium.copyWith(color: AppColors.error),
+              style: AppTypography.bodyMedium.copyWith(color: AppColors.danger),
             ),
           ),
         ],
@@ -275,8 +350,9 @@ class _LoginPageState extends ConsumerState<LoginPage>
   }
 
   Widget _buildFooter() {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
+    return Wrap(
+      alignment: WrapAlignment.center,
+      crossAxisAlignment: WrapCrossAlignment.center,
       children: [
         Text(
           "Don't have an account? ",
@@ -289,15 +365,14 @@ class _LoginPageState extends ConsumerState<LoginPage>
           style: TextButton.styleFrom(
             padding: const EdgeInsets.symmetric(
               horizontal: AppSpacing.sm,
-              vertical: AppSpacing.xs,
+              vertical: AppSpacing.sm,
             ),
-            minimumSize: Size.zero,
-            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            minimumSize: const Size(44, 44),
           ),
           child: Text(
             'Register Now',
             style: AppTypography.bodyMedium.copyWith(
-              color: AppColors.accent,
+              color: AppColors.accentText,
               fontWeight: FontWeight.w700,
             ),
           ),

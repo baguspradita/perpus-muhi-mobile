@@ -6,14 +6,13 @@ import 'package:go_router/go_router.dart';
 import '../../core/dependency_injection/injection_container.dart';
 import '../../core/routes/route_names.dart';
 import '../../core/theme/app_colors.dart';
-import '../../core/theme/app_spacing.dart';
+import '../../core/theme/app_effects.dart';
 import '../../core/theme/app_radius.dart';
+import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_typography.dart';
 import '../../core/utils/validators.dart';
-import '../../core/theme/app_effects.dart';
 import '../providers/auth_provider.dart';
 import '../widgets/app_button.dart';
-import '../widgets/app_text_field.dart';
 
 class RegisterPage extends ConsumerStatefulWidget {
   const RegisterPage({super.key});
@@ -92,6 +91,7 @@ class _RegisterPageState extends ConsumerState<RegisterPage>
     try {
       final dio = sl<Dio>();
       final response = await dio.get('/jurusan/aktif');
+      if (!mounted) return;
       final data = response.data;
       if (data is Map<String, dynamic> && data['data'] != null) {
         final list = data['data'] as List;
@@ -103,6 +103,7 @@ class _RegisterPageState extends ConsumerState<RegisterPage>
         setState(() => _isLoadingJurusan = false);
       }
     } catch (_) {
+      if (!mounted) return;
       setState(() => _isLoadingJurusan = false);
     }
   }
@@ -183,6 +184,8 @@ class _RegisterPageState extends ConsumerState<RegisterPage>
                                   mainAxisAlignment: MainAxisAlignment.center,
                                   crossAxisAlignment: CrossAxisAlignment.stretch,
                                   children: [
+                                    _buildBackButton(context),
+                                    const SizedBox(height: AppSpacing.md),
                                     _buildHeader(),
                                     const SizedBox(height: AppSpacing.xxl),
                                     _buildRoleSelector(),
@@ -197,6 +200,7 @@ class _RegisterPageState extends ConsumerState<RegisterPage>
                                       label: 'Create Account',
                                       isExpanded: true,
                                       isLoading: authState.isLoading,
+                                      height: AppSpacing.buttonMinHeight,
                                       icon: Icons.person_add_alt_1_rounded,
                                       onPressed: _register,
                                     ),
@@ -220,17 +224,47 @@ class _RegisterPageState extends ConsumerState<RegisterPage>
     );
   }
 
+  Widget _buildBackButton(BuildContext context) {
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: SizedBox(
+        width: 44,
+        height: 44,
+        child: IconButton(
+          onPressed: () {
+            if (context.canPop()) {
+              context.pop();
+            } else {
+              context.go(RouteNames.login);
+            }
+          },
+          tooltip: 'Back to Sign In',
+          padding: EdgeInsets.zero,
+          constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+          style: IconButton.styleFrom(
+            backgroundColor: AppColors.surfaceContainerLowest,
+            foregroundColor: AppColors.onSurface,
+            side: const BorderSide(color: AppColors.outlineVariant),
+            shape: RoundedRectangleBorder(borderRadius: AppRadius.rMd),
+          ),
+          icon: const Icon(Icons.arrow_back_rounded, size: 20),
+        ),
+      ),
+    );
+  }
+
   Widget _buildHeader() {
     return Column(
       children: [
         // Logo asset in rounded card
         Container(
-          width: 112,
-          height: 112,
+          width: 100,
+          height: 100,
           padding: const EdgeInsets.all(AppSpacing.md),
           decoration: BoxDecoration(
             color: AppColors.surfaceContainerLowest,
             borderRadius: AppRadius.rXl,
+            border: Border.all(color: AppColors.outlineVariant),
             boxShadow: AppGradients.elevation2,
           ),
           child: Image.asset(
@@ -267,14 +301,15 @@ class _RegisterPageState extends ConsumerState<RegisterPage>
       children: [
         Text(
           'I am a',
-          style: AppTypography.label.copyWith(color: AppColors.textSecondary),
+          style: AppTypography.label.copyWith(color: AppColors.onSurfaceVariant),
         ),
         const SizedBox(height: AppSpacing.sm),
         Container(
           padding: const EdgeInsets.all(4),
           decoration: BoxDecoration(
-            color: AppColors.surfaceVariant,
+            color: AppColors.surfaceContainerLowest,
             borderRadius: AppRadius.rMd,
+            border: Border.all(color: AppColors.outlineVariant),
           ),
           child: Row(
             children: [
@@ -302,93 +337,208 @@ class _RegisterPageState extends ConsumerState<RegisterPage>
     );
   }
 
+  InputDecoration _buildInputDecoration({
+    required String labelText,
+    String? hintText,
+    required Widget prefixIcon,
+    Widget? suffixIcon,
+    bool enabled = true,
+  }) {
+    return InputDecoration(
+      labelText: labelText,
+      hintText: hintText,
+      prefixIcon: prefixIcon,
+      suffixIcon: suffixIcon,
+      filled: true,
+      fillColor: enabled
+          ? AppColors.surfaceContainerLowest
+          : AppColors.surfaceContainerLow,
+      constraints: const BoxConstraints(minHeight: AppSpacing.buttonMinHeight),
+      contentPadding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.inputPaddingHorizontal,
+        vertical: AppSpacing.inputPaddingVertical,
+      ),
+      labelStyle: AppTypography.labelMd.copyWith(
+        color: AppColors.onSurfaceVariant,
+      ),
+      floatingLabelStyle: AppTypography.labelMd.copyWith(
+        color: AppColors.primary,
+      ),
+      hintStyle: AppTypography.bodyMd.copyWith(color: AppColors.textMuted),
+      errorStyle: AppTypography.bodySm.copyWith(color: AppColors.danger),
+      prefixIconColor: WidgetStateColor.resolveWith((states) {
+        return states.contains(WidgetState.focused)
+            ? AppColors.focusRing
+            : AppColors.onSurfaceVariant;
+      }),
+      suffixIconColor: WidgetStateColor.resolveWith((states) {
+        return states.contains(WidgetState.focused)
+            ? AppColors.focusRing
+            : AppColors.onSurfaceVariant;
+      }),
+      border: OutlineInputBorder(
+        borderRadius: AppRadius.input,
+        borderSide: const BorderSide(color: AppColors.inputBorder),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: AppRadius.input,
+        borderSide: const BorderSide(color: AppColors.inputBorder),
+      ),
+      disabledBorder: OutlineInputBorder(
+        borderRadius: AppRadius.input,
+        borderSide: const BorderSide(color: AppColors.outlineVariant),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: AppRadius.input,
+        borderSide: const BorderSide(color: AppColors.focusRing, width: 2),
+      ),
+      errorBorder: OutlineInputBorder(
+        borderRadius: AppRadius.input,
+        borderSide: const BorderSide(color: AppColors.danger, width: 1.5),
+      ),
+      focusedErrorBorder: OutlineInputBorder(
+        borderRadius: AppRadius.input,
+        borderSide: const BorderSide(color: AppColors.danger, width: 2),
+      ),
+      alignLabelWithHint: true,
+    );
+  }
+
+  Widget _buildPasswordVisibilityButton({
+    required bool isHidden,
+    required VoidCallback onPressed,
+  }) {
+    return IconButton(
+      constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+      tooltip: isHidden ? 'Show password' : 'Hide password',
+      icon: Icon(
+        isHidden ? Icons.visibility_rounded : Icons.visibility_off_rounded,
+        size: 20,
+      ),
+      onPressed: onPressed,
+    );
+  }
+
   Widget _buildFormFields() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        AppTextField(
-          labelText: 'Full Name',
-          hintText: 'Enter your full name',
+        TextFormField(
           controller: _namaController,
-          prefixIcon: const Icon(Icons.person, size: 20),
+          textCapitalization: TextCapitalization.words,
+          textInputAction: TextInputAction.next,
+          autofillHints: const [AutofillHints.name],
+          style: AppTypography.bodyMd.copyWith(color: AppColors.onSurface),
+          decoration: _buildInputDecoration(
+            labelText: 'Full Name',
+            hintText: 'Enter your full name',
+            prefixIcon: const Icon(Icons.person_outline, size: 20),
+          ),
           validator: (v) => Validators.required(v, fieldName: 'Full Name'),
+          onTapOutside: (_) => FocusScope.of(context).unfocus(),
         ),
         const SizedBox(height: AppSpacing.md),
-        AppTextField(
-          labelText: 'Email',
-          hintText: 'example@email.com',
+        TextFormField(
           controller: _emailController,
           keyboardType: TextInputType.emailAddress,
-          prefixIcon: const Icon(Icons.email_outlined, size: 20),
+          textInputAction: TextInputAction.next,
+          autofillHints: const [AutofillHints.email],
+          style: AppTypography.bodyMd.copyWith(color: AppColors.onSurface),
+          decoration: _buildInputDecoration(
+            labelText: 'Email',
+            hintText: 'example@email.com',
+            prefixIcon: const Icon(Icons.email_outlined, size: 20),
+          ),
           validator: Validators.email,
+          onTapOutside: (_) => FocusScope.of(context).unfocus(),
         ),
         const SizedBox(height: AppSpacing.md),
-        AppTextField(
-          labelText: 'Password',
-          hintText: 'Minimum 8 characters',
+        TextFormField(
           controller: _passwordController,
           obscureText: _isPasswordHidden,
-          prefixIcon: const Icon(Icons.lock_rounded, size: 20),
-          suffixIcon: IconButton(
-            icon: Icon(
-              _isPasswordHidden
-                  ? Icons.visibility_rounded
-                  : Icons.visibility_off_rounded,
-              size: 20,
+          textInputAction: TextInputAction.next,
+          autofillHints: const [AutofillHints.newPassword],
+          style: AppTypography.bodyMd.copyWith(color: AppColors.onSurface),
+          decoration: _buildInputDecoration(
+            labelText: 'Password',
+            hintText: 'Minimum 8 characters',
+            prefixIcon: const Icon(Icons.lock_outline_rounded, size: 20),
+            suffixIcon: _buildPasswordVisibilityButton(
+              isHidden: _isPasswordHidden,
+              onPressed: () =>
+                  setState(() => _isPasswordHidden = !_isPasswordHidden),
             ),
-            onPressed: () =>
-                setState(() => _isPasswordHidden = !_isPasswordHidden),
           ),
           validator: Validators.password,
+          onTapOutside: (_) => FocusScope.of(context).unfocus(),
         ),
         const SizedBox(height: AppSpacing.md),
-        AppTextField(
-          labelText: 'Confirm Password',
-          hintText: 'Repeat password',
+        TextFormField(
           controller: _passwordConfirmController,
           obscureText: _isPasswordConfirmHidden,
-          prefixIcon: const Icon(Icons.lock_rounded, size: 20),
-          suffixIcon: IconButton(
-            icon: Icon(
-              _isPasswordConfirmHidden
-                  ? Icons.visibility_rounded
-                  : Icons.visibility_off_rounded,
-              size: 20,
-            ),
-            onPressed: () => setState(
-              () => _isPasswordConfirmHidden = !_isPasswordConfirmHidden,
+          textInputAction: TextInputAction.next,
+          autofillHints: const [AutofillHints.newPassword],
+          style: AppTypography.bodyMd.copyWith(color: AppColors.onSurface),
+          decoration: _buildInputDecoration(
+            labelText: 'Confirm Password',
+            hintText: 'Repeat password',
+            prefixIcon: const Icon(Icons.lock_outline_rounded, size: 20),
+            suffixIcon: _buildPasswordVisibilityButton(
+              isHidden: _isPasswordConfirmHidden,
+              onPressed: () => setState(
+                () => _isPasswordConfirmHidden = !_isPasswordConfirmHidden,
+              ),
             ),
           ),
           validator: (v) =>
               Validators.confirmPassword(v, _passwordController.text),
+          onTapOutside: (_) => FocusScope.of(context).unfocus(),
         ),
         const SizedBox(height: AppSpacing.md),
-        AppTextField(
-          labelText: 'Phone Number',
-          hintText: '0812xxxxxxx',
+        TextFormField(
           controller: _noTelpController,
           keyboardType: TextInputType.phone,
-          prefixIcon: const Icon(Icons.phone_outlined, size: 20),
+          textInputAction: TextInputAction.next,
+          autofillHints: const [AutofillHints.telephoneNumber],
+          style: AppTypography.bodyMd.copyWith(color: AppColors.onSurface),
+          decoration: _buildInputDecoration(
+            labelText: 'Phone Number',
+            hintText: '0812xxxxxxx',
+            prefixIcon: const Icon(Icons.phone_outlined, size: 20),
+          ),
           validator: Validators.phone,
+          onTapOutside: (_) => FocusScope.of(context).unfocus(),
         ),
         const SizedBox(height: AppSpacing.md),
-        AppTextField(
-          labelText: 'Address',
-          hintText: 'Enter your full address',
+        TextFormField(
           controller: _alamatController,
           maxLines: 2,
-          prefixIcon: const Icon(Icons.location_on_outlined, size: 20),
+          textInputAction: TextInputAction.next,
+          autofillHints: const [AutofillHints.streetAddressLine1],
+          style: AppTypography.bodyMd.copyWith(color: AppColors.onSurface),
+          decoration: _buildInputDecoration(
+            labelText: 'Address',
+            hintText: 'Enter your full address',
+            prefixIcon: const Icon(Icons.location_on_outlined, size: 20),
+          ),
           validator: (v) => Validators.required(v, fieldName: 'Address'),
+          onTapOutside: (_) => FocusScope.of(context).unfocus(),
         ),
         if (_selectedRole == 'siswa') ...[
           const SizedBox(height: AppSpacing.md),
-          AppTextField(
-            labelText: 'Student ID (NISN)',
-            hintText: 'Enter Student ID (NISN)',
+          TextFormField(
             controller: _nisnController,
             keyboardType: TextInputType.number,
-            prefixIcon: const Icon(Icons.badge_outlined, size: 20),
-            validator: (v) => Validators.numeric(v, fieldName: 'Student ID (NISN)'),
+            textInputAction: TextInputAction.next,
+            style: AppTypography.bodyMd.copyWith(color: AppColors.onSurface),
+            decoration: _buildInputDecoration(
+              labelText: 'Student ID (NISN)',
+              hintText: 'Enter Student ID (NISN)',
+              prefixIcon: const Icon(Icons.badge_outlined, size: 20),
+            ),
+            validator: (v) =>
+                Validators.numeric(v, fieldName: 'Student ID (NISN)'),
+            onTapOutside: (_) => FocusScope.of(context).unfocus(),
           ),
           const SizedBox(height: AppSpacing.md),
           if (_isLoadingJurusan)
@@ -399,40 +549,33 @@ class _RegisterPageState extends ConsumerState<RegisterPage>
               ),
             )
           else if (_jurusanList.isEmpty)
-            AppTextField(
-              labelText: 'Major',
-              hintText: 'No major data',
-              prefixIcon: const Icon(Icons.school_rounded, size: 20),
+            TextFormField(
               enabled: false,
+              decoration: _buildInputDecoration(
+                labelText: 'Major',
+                hintText: 'No major data',
+                prefixIcon: const Icon(Icons.school_rounded, size: 20),
+                enabled: false,
+              ),
             )
           else
             DropdownButtonFormField<int>(
-              value: _selectedJurusanId,
-              decoration: InputDecoration(
+              initialValue: _selectedJurusanId,
+              isExpanded: true,
+              dropdownColor: AppColors.surfaceContainerLowest,
+              hint: const Text('Select a major'),
+              decoration: _buildInputDecoration(
                 labelText: 'Major',
                 prefixIcon: const Icon(Icons.school_rounded, size: 20),
-                border: OutlineInputBorder(borderRadius: AppRadius.rLg),
-                enabledBorder: OutlineInputBorder(
-                  borderRadius: AppRadius.rLg,
-                  borderSide: const BorderSide(color: AppColors.border),
-                ),
-                focusedBorder: OutlineInputBorder(
-                  borderRadius: AppRadius.rLg,
-                  borderSide: const BorderSide(
-                    color: AppColors.primary,
-                    width: 2,
-                  ),
-                ),
-                errorBorder: OutlineInputBorder(
-                  borderRadius: AppRadius.rLg,
-                  borderSide: const BorderSide(color: AppColors.error),
-                ),
               ),
               items: _jurusanList
                   .map(
                     (j) => DropdownMenuItem<int>(
                       value: j['id'] as int?,
-                      child: Text(j['nama_jurusan'] as String? ?? ''),
+                      child: Text(
+                        j['nama_jurusan'] as String? ?? '',
+                        overflow: TextOverflow.ellipsis,
+                      ),
                     ),
                   )
                   .toList(),
@@ -441,26 +584,13 @@ class _RegisterPageState extends ConsumerState<RegisterPage>
             ),
           const SizedBox(height: AppSpacing.md),
           DropdownButtonFormField<String>(
-            value: _selectedKelas,
-            decoration: InputDecoration(
+            initialValue: _selectedKelas,
+            isExpanded: true,
+            dropdownColor: AppColors.surfaceContainerLowest,
+            hint: const Text('Select a grade'),
+            decoration: _buildInputDecoration(
               labelText: 'Grade',
               prefixIcon: const Icon(Icons.class_outlined, size: 20),
-              border: OutlineInputBorder(borderRadius: AppRadius.rLg),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: AppRadius.rLg,
-                borderSide: const BorderSide(color: AppColors.border),
-              ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: AppRadius.rLg,
-                borderSide: const BorderSide(
-                  color: AppColors.primary,
-                  width: 2,
-                ),
-              ),
-              errorBorder: OutlineInputBorder(
-                borderRadius: AppRadius.rLg,
-                borderSide: const BorderSide(color: AppColors.error),
-              ),
             ),
             items: const [
               DropdownMenuItem(value: '10', child: Text('Grade 10')),
@@ -473,20 +603,31 @@ class _RegisterPageState extends ConsumerState<RegisterPage>
         ],
         if (_selectedRole == 'guru') ...[
           const SizedBox(height: AppSpacing.md),
-          AppTextField(
-            labelText: 'Employee ID (NIP)',
-            hintText: 'Enter Employee ID (NIP)',
+          TextFormField(
             controller: _nipController,
             keyboardType: TextInputType.number,
-            prefixIcon: const Icon(Icons.badge_outlined, size: 20),
-            validator: (v) => Validators.numeric(v, fieldName: 'Employee ID (NIP)'),
+            textInputAction: TextInputAction.next,
+            style: AppTypography.bodyMd.copyWith(color: AppColors.onSurface),
+            decoration: _buildInputDecoration(
+              labelText: 'Employee ID (NIP)',
+              hintText: 'Enter Employee ID (NIP)',
+              prefixIcon: const Icon(Icons.badge_outlined, size: 20),
+            ),
+            validator: (v) =>
+                Validators.numeric(v, fieldName: 'Employee ID (NIP)'),
+            onTapOutside: (_) => FocusScope.of(context).unfocus(),
           ),
           const SizedBox(height: AppSpacing.md),
-          AppTextField(
-            labelText: 'Subject',
-            hintText: 'Enter subject (optional)',
+          TextFormField(
             controller: _mapelController,
-            prefixIcon: const Icon(Icons.menu_book, size: 20),
+            textInputAction: TextInputAction.done,
+            style: AppTypography.bodyMd.copyWith(color: AppColors.onSurface),
+            decoration: _buildInputDecoration(
+              labelText: 'Subject',
+              hintText: 'Enter subject (optional)',
+              prefixIcon: const Icon(Icons.menu_book_outlined, size: 20),
+            ),
+            onTapOutside: (_) => FocusScope.of(context).unfocus(),
           ),
         ],
       ],
@@ -498,21 +639,21 @@ class _RegisterPageState extends ConsumerState<RegisterPage>
       duration: const Duration(milliseconds: 300),
       padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
-        color: AppColors.error.withValues(alpha: 0.08),
+        color: AppColors.dangerContainer,
         borderRadius: AppRadius.rMd,
-        border: Border.all(color: AppColors.error.withValues(alpha: 0.2)),
+        border: Border.all(color: AppColors.danger.withValues(alpha: 0.25)),
       ),
       child: Row(
         children: [
           Container(
             padding: const EdgeInsets.all(6),
             decoration: BoxDecoration(
-              color: AppColors.error.withValues(alpha: 0.15),
+              color: AppColors.danger.withValues(alpha: 0.12),
               shape: BoxShape.circle,
             ),
             child: const Icon(
               Icons.error_outline,
-              color: AppColors.error,
+              color: AppColors.danger,
               size: 18,
             ),
           ),
@@ -520,7 +661,7 @@ class _RegisterPageState extends ConsumerState<RegisterPage>
           Expanded(
             child: Text(
               message,
-              style: AppTypography.bodyMedium.copyWith(color: AppColors.error),
+              style: AppTypography.bodyMedium.copyWith(color: AppColors.danger),
             ),
           ),
         ],
@@ -529,8 +670,9 @@ class _RegisterPageState extends ConsumerState<RegisterPage>
   }
 
   Widget _buildFooter() {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
+    return Wrap(
+      alignment: WrapAlignment.center,
+      crossAxisAlignment: WrapCrossAlignment.center,
       children: [
         Text(
           'Already have an account? ',
@@ -543,15 +685,14 @@ class _RegisterPageState extends ConsumerState<RegisterPage>
           style: TextButton.styleFrom(
             padding: const EdgeInsets.symmetric(
               horizontal: AppSpacing.sm,
-              vertical: AppSpacing.xs,
+              vertical: AppSpacing.sm,
             ),
-            minimumSize: Size.zero,
-            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            minimumSize: const Size(44, 44),
           ),
           child: Text(
             'Sign In',
             style: AppTypography.bodyMedium.copyWith(
-              color: AppColors.accent,
+              color: AppColors.accentText,
               fontWeight: FontWeight.w700,
             ),
           ),
@@ -576,41 +717,55 @@ class _RoleChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-        decoration: BoxDecoration(
-          color: isSelected ? AppColors.primary : Colors.transparent,
+    return Semantics(
+      button: true,
+      selected: isSelected,
+      label: label,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
           borderRadius: AppRadius.rMd,
-          boxShadow: isSelected
-              ? [
-                  BoxShadow(
-                    color: AppColors.primary.withValues(alpha: 0.25),
-                    blurRadius: 8,
-                    offset: const Offset(0, 2),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 200),
+            constraints: const BoxConstraints(minHeight: 44),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            decoration: BoxDecoration(
+              color: isSelected ? AppColors.primary : Colors.transparent,
+              borderRadius: AppRadius.rMd,
+              boxShadow: isSelected
+                  ? [
+                      BoxShadow(
+                        color: AppColors.primary.withValues(alpha: 0.25),
+                        blurRadius: 8,
+                        offset: const Offset(0, 2),
+                      ),
+                    ]
+                  : null,
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(
+                  icon,
+                  size: 18,
+                  color: isSelected
+                      ? AppColors.onPrimary
+                      : AppColors.onSurfaceVariant,
+                ),
+                const SizedBox(width: AppSpacing.xs),
+                Text(
+                  label,
+                  style: AppTypography.bodyMedium.copyWith(
+                    color: isSelected
+                        ? AppColors.onPrimary
+                        : AppColors.onSurfaceVariant,
+                    fontWeight: FontWeight.w600,
                   ),
-                ]
-              : null,
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              icon,
-              size: 18,
-              color: isSelected ? Colors.white : AppColors.textSecondary,
+                ),
+              ],
             ),
-            const SizedBox(width: AppSpacing.xs),
-            Text(
-              label,
-              style: AppTypography.bodyMedium.copyWith(
-                color: isSelected ? Colors.white : AppColors.textSecondary,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ],
+          ),
         ),
       ),
     );

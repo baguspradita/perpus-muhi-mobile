@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../../core/theme/app_colors.dart';
-import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_radius.dart';
+import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_typography.dart';
-import '../../core/theme/app_effects.dart';
 
 class AboutScreen extends StatelessWidget {
   const AboutScreen({super.key});
@@ -16,7 +15,6 @@ class AboutScreen extends StatelessWidget {
       appBar: AppBar(
         title: const Text('About Application'),
         centerTitle: true,
-        automaticallyImplyLeading: true,
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(AppSpacing.md),
@@ -26,35 +24,18 @@ class AboutScreen extends StatelessWidget {
             // Brand illustration + App Name
             Center(
               child: Container(
-                width: 120,
-                height: 120,
+                width: 112,
+                height: 112,
+                padding: const EdgeInsets.all(AppSpacing.md),
                 decoration: BoxDecoration(
-                  gradient: AppGradients.buttonPrimary,
+                  color: AppColors.surfaceContainerLowest,
                   borderRadius: AppRadius.rXl,
-                  boxShadow: AppGradients.elevation3,
+                  border: Border.all(color: AppColors.outlineVariant),
                 ),
-                child: Stack(
-                  alignment: Alignment.center,
-                  children: [
-                    Positioned.fill(
-                      child: IgnorePointer(
-                        child: DecoratedBox(
-                          decoration: BoxDecoration(
-                            gradient: AppGradients.heroCenterRadial(
-                              primaryColor: Colors.white.withValues(alpha: 0.03),
-                              accentColor: AppColors.accent.withValues(alpha: 0.04),
-                              radius: 0.8,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                    const Icon(
-                      Icons.auto_stories,
-                      size: 60,
-                      color: Colors.white,
-                    ),
-                  ],
+                child: Image.asset(
+                  'assets/images/logo-muhi.png',
+                  fit: BoxFit.contain,
+                  semanticLabel: 'Muhi Library Logo',
                 ),
               ),
             ),
@@ -173,18 +154,24 @@ class AboutScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: AppSpacing.sm),
                   _buildLegalRow(
+                    context,
                     Icons.policy_outlined,
                     'Privacy Policy',
+                    'Muhi Library collects only your registered school identity (name, school email, NISN or NIP, and phone number) to manage book borrowing, return tracking, and overdue reminders. Account data is kept strictly for SMK Muhammadiyah 1 Yogyakarta library administration.',
                   ),
                   const Divider(height: AppSpacing.lg, thickness: 1),
                   _buildLegalRow(
+                    context,
                     Icons.description_outlined,
                     'Terms & Conditions',
+                    'Members may borrow up to 3 active books for a maximum of 7 days per transaction. Late returns incur a fine of Rp 1,000 per day. Please keep borrowed books in good condition and return them on time at the library counter.',
                   ),
                   const Divider(height: AppSpacing.lg, thickness: 1),
                   _buildLegalRow(
+                    context,
                     Icons.contact_support_outlined,
                     'Contact Us',
+                    'SMK Muhammadiyah 1 Yogyakarta Library\nAvailable during school hours (Monday to Friday, 07:00 - 15:00 WIB). Please visit the library desk for account activation, loan extensions, or book availability inquiries.',
                   ),
                 ],
               ),
@@ -195,7 +182,7 @@ class AboutScreen extends StatelessWidget {
             Text(
               '© 2025 SMK Muhi. All Rights Reserved.',
               style: AppTypography.bodySm.copyWith(
-                color: AppColors.outline,
+                color: AppColors.textMuted,
               ),
               textAlign: TextAlign.center,
             ),
@@ -206,40 +193,72 @@ class AboutScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildLegalRow(IconData icon, String title) {
+  Widget _buildLegalRow(
+    BuildContext context,
+    IconData icon,
+    String title,
+    String dialogBody,
+  ) {
     return InkWell(
       onTap: () {
-        // Placeholder: legal pages coming soon
-      },
-      borderRadius: AppRadius.rMd,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 4),
-        child: Row(
-          children: [
-            Container(
-              width: 36,
-              height: 36,
-              decoration: BoxDecoration(
-                color: AppColors.accentContainer,
-                borderRadius: AppRadius.rMd,
-              ),
-              child: Icon(icon, color: AppColors.accent, size: 18),
-            ),
-            const SizedBox(width: AppSpacing.md),
-            Expanded(
+        showDialog<void>(
+          context: context,
+          builder: (dialogContext) => AlertDialog(
+            title: Text(title, style: AppTypography.headlineMd),
+            content: SingleChildScrollView(
               child: Text(
-                title,
-                style: AppTypography.bodyLg.copyWith(
-                  fontWeight: FontWeight.w500,
+                dialogBody,
+                style: AppTypography.bodyMedium.copyWith(
+                  color: AppColors.onSurfaceVariant,
+                  height: 1.5,
                 ),
               ),
             ),
-            const Icon(
-              Icons.arrow_forward_ios,
-              color: AppColors.outline,
-              size: 18,
-            ),
-          ],
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(dialogContext).pop(),
+                style: TextButton.styleFrom(
+                  foregroundColor: AppColors.primary,
+                  minimumSize: const Size(44, 44),
+                ),
+                child: const Text('Close'),
+              ),
+            ],
+          ),
+        );
+      },
+      borderRadius: AppRadius.rMd,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 44),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: Row(
+            children: [
+              Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  color: AppColors.accentContainer,
+                  borderRadius: AppRadius.rMd,
+                ),
+                child: Icon(icon, color: AppColors.accentText, size: 18),
+              ),
+              const SizedBox(width: AppSpacing.md),
+              Expanded(
+                child: Text(
+                  title,
+                  style: AppTypography.bodyLg.copyWith(
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ),
+              const Icon(
+                Icons.arrow_forward_ios,
+                color: AppColors.textMuted,
+                size: 18,
+              ),
+            ],
+          ),
         ),
       ),
     );

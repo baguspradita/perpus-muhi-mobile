@@ -124,8 +124,8 @@ class _AppSearchBarState extends State<AppSearchBar> {
                       },
                       padding: EdgeInsets.zero,
                       constraints: const BoxConstraints(
-                        minWidth: 36,
-                        minHeight: 36,
+                        minWidth: 44,
+                        minHeight: 44,
                       ),
                     )
                   : widget.suffixIcon,

@@ -4,21 +4,24 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/routes/route_names.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_effects.dart';
+import '../../core/theme/app_radius.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_typography.dart';
-import '../../core/theme/app_radius.dart';
-import '../../core/theme/app_effects.dart';
-import '../../domain/entities/user_entity.dart';
+import '../../core/utils/date_utils.dart';
 import '../../domain/entities/buku_entity.dart';
+import '../../domain/entities/peminjaman_entity.dart';
+import '../../domain/entities/user_entity.dart';
 import '../providers/auth_provider.dart';
-import '../providers/dashboard_provider.dart';
 import '../providers/dashboard_buku_provider.dart';
+import '../providers/dashboard_provider.dart';
+import '../providers/katalog_provider.dart';
 import '../providers/notification_provider.dart';
-import '../widgets/stat_card.dart';
-import '../widgets/user_avatar.dart';
+import '../providers/peminjaman_provider.dart';
+import '../widgets/app_search_bar.dart';
 import '../widgets/book_card.dart';
-import '../widgets/section_header.dart';
 import '../widgets/empty_state.dart';
+import '../widgets/section_header.dart';
 import '../widgets/staggered_list.dart';
 
 class HomePage extends ConsumerStatefulWidget {
@@ -29,6 +32,9 @@ class HomePage extends ConsumerStatefulWidget {
 }
 
 class _HomePageState extends ConsumerState<HomePage> {
+  final TextEditingController _searchController = TextEditingController();
+  String _searchQuery = '';
+
   @override
   void initState() {
     super.initState();
@@ -39,222 +45,359 @@ class _HomePageState extends ConsumerState<HomePage> {
   }
 
   @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _onRefresh() async {
+    await Future.wait([
+      ref.read(dashboardProvider.notifier).loadDashboard(),
+      ref.read(dashboardBukuProvider.notifier).loadDashboardData(),
+      ref.read(peminjamanProvider.notifier).refreshPeminjamanAktif(),
+      ref.read(notificationProvider.notifier).loadUnreadCount(),
+    ]);
+  }
+
+  void _submitSearchToCatalog() {
+    final trimmed = _searchController.text.trim();
+    FocusScope.of(context).unfocus();
+    ref.read(katalogProvider.notifier).loadData(
+          search: trimmed.isEmpty ? null : trimmed,
+        );
+    context.go(RouteNames.katalog);
+  }
+
+  @override
   Widget build(BuildContext context) {
     final authState = ref.watch(authNotifierProvider);
     final user = authState.user;
     final dashboardState = ref.watch(dashboardProvider);
     final dashboardBukuState = ref.watch(dashboardBukuProvider);
+    final activeLoansList = ref.watch(
+      peminjamanProvider.select((state) => state.peminjamanAktif),
+    );
 
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: AppBar(
-        title: const Text('Home'),
-        automaticallyImplyLeading: false,
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        surfaceTintColor: Colors.transparent,
-        actions: [
-          Consumer(
-            builder: (context, ref, _) {
-              final unreadCount = ref.watch(notificationProvider).unreadBadge;
-              return Stack(
-                alignment: Alignment.center,
-                children: [
-                  IconButton(
-                    icon: const Icon(Icons.notifications_outlined),
-                    tooltip: 'Notifications',
-                    onPressed: () => context.push(RouteNames.notifications),
+      body: SafeArea(
+        bottom: false,
+        child: RefreshIndicator(
+          onRefresh: _onRefresh,
+          child: CustomScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            slivers: [
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.md,
+                    AppSpacing.md,
+                    AppSpacing.md,
+                    AppSpacing.lg,
                   ),
-                  if (unreadCount > 0)
-                    Positioned(
-                      right: 8,
-                      top: 8,
-                      child: Container(
-                        padding: const EdgeInsets.all(2),
-                        decoration: BoxDecoration(
-                          color: AppColors.danger,
-                          shape: BoxShape.circle,
-                          border: Border.all(color: AppColors.surface, width: 2),
-                        ),
-                        constraints: const BoxConstraints(minWidth: 16, minHeight: 16),
-                        child: Text(
-                          unreadCount > 9 ? '9+' : '$unreadCount',
-                          style: AppTypography.bodySmall.copyWith(
-                            color: Colors.white,
-                            fontWeight: FontWeight.bold,
-                          ),
-                          textAlign: TextAlign.center,
-                        ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _buildTopHeader(context, user),
+                      const SizedBox(height: AppSpacing.md),
+                      _buildSearchSection(),
+                      const SizedBox(height: AppSpacing.lg),
+                      _buildActiveLoanHeroCard(
+                        context,
+                        dashboardState,
+                        activeLoansList,
                       ),
-                    ),
-                ],
-              );
-            },
-          ),
-        ],
-      ),
-      body: CustomScrollView(
-        slivers: [
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.md,
-                AppSpacing.sm,
-                AppSpacing.md,
-                0,
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _buildHeroSection(context, user, dashboardBukuState),
-                  const SizedBox(height: AppSpacing.xl),
-                  _buildStatsSection(context, ref, dashboardState),
-                ],
-              ),
-            ),
-          ),
-          _buildBookSections(context, ref, dashboardBukuState),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildHeroSection(
-    BuildContext context,
-    UserEntity? user,
-    DashboardBukuState bukuState,
-  ) {
-    final hour = DateTime.now().hour;
-    final greeting = switch (hour) {
-      < 12 => 'Good morning',
-      < 17 => 'Good afternoon',
-      < 21 => 'Good evening',
-      _ => 'Good night',
-    };
-
-    return Container(
-      padding: const EdgeInsets.all(AppSpacing.xl),
-      decoration: BoxDecoration(
-        gradient: AppGradients.buttonPrimary,
-        borderRadius: AppRadius.hero,
-        boxShadow: AppGradients.elevation4,
-      ),
-      child: Stack(
-        children: [
-          Positioned.fill(
-            child: IgnorePointer(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: AppGradients.heroCenterRadial(
-                    primaryColor: AppColors.accent.withValues(alpha: 0.08),
-                    accentColor: AppColors.accent.withValues(alpha: 0.04),
-                    radius: 0.8,
+                    ],
                   ),
                 ),
               ),
-            ),
-          ),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Greeting row
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  UserAvatar(
-                    name: user?.nama ?? 'U',
-                    size: 48,
-                    backgroundColor: Colors.white.withValues(alpha: 0.2),
-                    textColor: Colors.white,
-                    showBorder: false,
-                  ),
-                  const SizedBox(width: AppSpacing.md),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          greeting,
-                          style: AppTypography.labelMd.copyWith(
-                            color: Colors.white.withValues(alpha: 0.8),
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          user?.nama ?? 'User',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: AppTypography.headlineLg.copyWith(
-                            color: Colors.white,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: -0.5,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
+              _buildBookSections(context, dashboardBukuState),
+              const SliverToBoxAdapter(
+                child: SizedBox(height: AppSpacing.xl),
               ),
             ],
           ),
-        ],
+        ),
       ),
     );
   }
 
-  Widget _buildStatsSection(
-    BuildContext context,
-    WidgetRef ref,
-    dynamic dashboardState,
-  ) {
-    final d = dashboardState.dashboard;
+  Widget _buildTopHeader(BuildContext context, UserEntity? user) {
+    final hour = DateTime.now().hour;
+    final greeting = switch (hour) {
+      < 12 => 'Good morning,',
+      < 17 => 'Good afternoon,',
+      < 21 => 'Good evening,',
+      _ => 'Good night,',
+    };
 
+    return Row(
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                greeting,
+                style: AppTypography.bodySm.copyWith(
+                  color: AppColors.textMuted,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                user?.nama.isNotEmpty == true ? user!.nama : 'Member',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppTypography.headlineMd.copyWith(
+                  color: AppColors.onSurface,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: -0.3,
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(width: AppSpacing.sm),
+        _buildNotificationButton(context),
+      ],
+    );
+  }
+
+  Widget _buildNotificationButton(BuildContext context) {
+    return Consumer(
+      builder: (context, ref, _) {
+        final unreadCount = ref.watch(notificationProvider).unreadBadge;
+        return Semantics(
+          button: true,
+          label: unreadCount > 0
+              ? 'Notifications, $unreadCount unread'
+              : 'Notifications',
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              Container(
+                decoration: BoxDecoration(
+                  color: AppColors.surfaceContainerLowest,
+                  borderRadius: AppRadius.rMd,
+                  border: Border.all(color: AppColors.outlineVariant),
+                ),
+                child: IconButton(
+                  icon: const Icon(
+                    Icons.notifications_outlined,
+                    color: AppColors.primary,
+                  ),
+                  tooltip: 'Notifications',
+                  constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+                  onPressed: () => context.push(RouteNames.notifications),
+                ),
+              ),
+              if (unreadCount > 0)
+                Positioned(
+                  right: 6,
+                  top: 6,
+                  child: ExcludeSemantics(
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 4,
+                        vertical: 1,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppColors.danger,
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: AppColors.surfaceContainerLowest,
+                          width: 1.5,
+                        ),
+                      ),
+                      constraints: const BoxConstraints(
+                        minWidth: 16,
+                        minHeight: 16,
+                      ),
+                      child: Text(
+                        unreadCount > 9 ? '9+' : '$unreadCount',
+                        style: AppTypography.labelSm.copyWith(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w700,
+                          fontSize: 9,
+                        ),
+                        textAlign: TextAlign.center,
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildSearchSection() {
+    final trimmed = _searchQuery.trim();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Overview', style: AppTypography.headlineMd),
-        const SizedBox(height: AppSpacing.md),
-        // Wide card
-        StatCard(
-          title: 'Available Books',
-          value: (d?.totalBuku ?? 0).toString(),
-          icon: Icons.menu_book,
-          iconColor: AppColors.primary,
-          bgColor: AppColors.surfaceContainerLowest,
-          isExpanded: true,
+        AppSearchBar(
+          controller: _searchController,
+          hintText: 'Search book title...',
+          onChanged: (value) => setState(() => _searchQuery = value),
+          onClear: () => setState(() => _searchQuery = ''),
+          onSubmitted: _submitSearchToCatalog,
         ),
-        const SizedBox(height: AppSpacing.md),
-        // Two compact cards
-        Row(
-          children: [
-            Expanded(
-              child: StatCard(
-                title: 'Borrowed',
-                value: (d?.peminjamanAktif ?? 0).toString(),
-                icon: Icons.menu_book,
-                iconColor: AppColors.primary,
-                bgColor: AppColors.surfaceContainerLowest,
+        if (trimmed.isNotEmpty) ...[
+          const SizedBox(height: AppSpacing.xs),
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton.icon(
+              onPressed: _submitSearchToCatalog,
+              icon: const Icon(Icons.search_rounded, size: 18),
+              label: Text(
+                'Search "$trimmed" in Catalog',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              style: TextButton.styleFrom(
+                foregroundColor: AppColors.accentText,
+                minimumSize: const Size(44, 44),
               ),
             ),
-            const SizedBox(width: AppSpacing.md),
-            Expanded(
-              child: StatCard(
-                title: 'Overdue',
-                value: (d?.peminjamanTerlambat ?? 0).toString(),
-                icon: Icons.warning_amber,
-                iconColor: AppColors.danger,
-                bgColor: AppColors.surfaceContainerLowest,
-              ),
-            ),
-          ],
-        ),
+          ),
+        ],
       ],
+    );
+  }
+
+  DateTime? _resolveNearestDueDate(List<PeminjamanEntity> loans) {
+    DateTime? nearest;
+    for (final loan in loans) {
+      if (loan.tglJatuhTempo.isEmpty) continue;
+      final parsed = DateTime.tryParse(loan.tglJatuhTempo);
+      if (parsed == null) continue;
+      if (nearest == null || parsed.isBefore(nearest)) {
+        nearest = parsed;
+      }
+    }
+    return nearest;
+  }
+
+  Widget _buildActiveLoanHeroCard(
+    BuildContext context,
+    DashboardState dashboardState,
+    List<PeminjamanEntity> activeLoansList,
+  ) {
+    final dashboard = dashboardState.dashboard;
+    final activeLoans = dashboard?.peminjamanAktif ?? activeLoansList.length;
+    final overdueLoans = dashboard?.peminjamanTerlambat ?? 0;
+    final nearestDue = _resolveNearestDueDate(activeLoansList);
+
+    final String headline;
+    if (activeLoans > 0) {
+      headline =
+          '$activeLoans ${activeLoans == 1 ? 'Book' : 'Books'} Currently Borrowed';
+    } else {
+      headline = 'No Active Loans';
+    }
+
+    final String subtitle;
+    if (overdueLoans > 0) {
+      subtitle =
+          '$overdueLoans overdue ${overdueLoans == 1 ? 'loan needs' : 'loans need'} immediate return';
+    } else if (activeLoans > 0 && nearestDue != null) {
+      subtitle = 'Next return due: ${AppDateUtils.formatDate(nearestDue)}';
+    } else if (activeLoans > 0) {
+      subtitle = 'Review due dates and active loan details';
+    } else {
+      final totalBooks = dashboard?.totalBuku ?? 0;
+      subtitle = totalBooks > 0
+          ? 'Explore $totalBooks books available in the catalog'
+          : 'Explore the catalog to borrow your next book';
+    }
+
+    return ClipRRect(
+      borderRadius: AppRadius.card,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: AppColors.primary,
+          borderRadius: AppRadius.card,
+        ),
+        child: NoiseOverlay(
+          color: Colors.white,
+          child: Padding(
+            padding: const EdgeInsets.all(AppSpacing.lg),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      width: 8,
+                      height: 8,
+                      decoration: const BoxDecoration(
+                        color: AppColors.accentLight,
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.sm),
+                    Text(
+                      'ACTIVE LOAN',
+                      style: AppTypography.labelMd.copyWith(
+                        color: AppColors.accentLight,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 1.0,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                Text(
+                  headline,
+                  style: AppTypography.headlineMd.copyWith(
+                    color: AppColors.onPrimary,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: -0.3,
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.xs),
+                Text(
+                  subtitle,
+                  style: AppTypography.bodyMd.copyWith(
+                    color: AppColors.inputBorder,
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.md),
+                ElevatedButton.icon(
+                  onPressed: () => context.go(RouteNames.peminjaman),
+                  icon: const Icon(Icons.assignment_outlined, size: 18),
+                  label: const Text('View My Loans'),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.accent,
+                    foregroundColor: AppColors.onAccent,
+                    elevation: 0,
+                    minimumSize: const Size(0, 44),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.md,
+                      vertical: 10,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: AppRadius.rMd,
+                    ),
+                    textStyle: AppTypography.buttonMd.copyWith(
+                      color: AppColors.onAccent,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 
   Widget _buildBookSections(
     BuildContext context,
-    WidgetRef ref,
     DashboardBukuState state,
   ) {
     final usedTags = <String>{};
@@ -289,11 +432,12 @@ class _HomePageState extends ConsumerState<HomePage> {
 
     final sections = [
       buildSection(
-        title: 'Recommendations',
+        title: 'Recommended for You',
         books: state.rekomendasiBuku,
         emptyIcon: Icons.recommend_outlined,
         emptyTitle: 'No Recommendations Yet',
-        emptySubtitle: 'Recommendations will appear based on your reading interests.',
+        emptySubtitle:
+            'Recommendations will appear based on your reading interests.',
       ),
       buildSection(
         title: 'New Books',
@@ -315,45 +459,55 @@ class _HomePageState extends ConsumerState<HomePage> {
       delegate: SliverChildBuilderDelegate(
         (context, index) {
           final section = sections[index];
-          return _buildHorizontalBookSection(context, section, index);
+          return _buildHorizontalBookSection(
+            context,
+            section,
+            isLast: index == sections.length - 1,
+          );
         },
         childCount: sections.length,
       ),
     );
   }
 
-Widget _buildHorizontalBookSection(
+  Widget _buildHorizontalBookSection(
     BuildContext context,
-    _BookSectionData section,
-    int index,
-  ) {
+    _BookSectionData section, {
+    required bool isLast,
+  }) {
+    final textScale = MediaQuery.textScalerOf(context).scale(1.0).clamp(1.0, 1.8);
+    final shelfHeight = 232.0 + (textScale - 1.0) * 68.0;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         SectionHeader(
           title: section.title,
-          actionLabel: 'View All',
-          onAction: () => context.push(RouteNames.katalog),
+          actionLabel: 'See all',
+          onAction: () => context.go(RouteNames.katalog),
         ),
-        const SizedBox(height: AppSpacing.sm),
+        const SizedBox(height: AppSpacing.xs),
         if (section.books.isEmpty)
           Padding(
-            padding: const EdgeInsets.only(right: AppSpacing.md),
-            child: SizedBox(
-              height: 200,
-              child: Center(
-                child: EmptyState(
-                  icon: section.emptyIcon,
-                  title: section.emptyTitle,
-                  subtitle: section.emptySubtitle,
-                  useIllustration: false,
-                ),
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+            child: Container(
+              width: double.infinity,
+              decoration: BoxDecoration(
+                color: AppColors.surfaceContainerLowest,
+                borderRadius: AppRadius.card,
+                border: Border.all(color: AppColors.outlineVariant),
+              ),
+              child: EmptyState(
+                icon: section.emptyIcon,
+                title: section.emptyTitle,
+                subtitle: section.emptySubtitle,
+                useIllustration: false,
               ),
             ),
           )
         else
           SizedBox(
-            height: 210,
+            height: shelfHeight,
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
@@ -361,16 +515,15 @@ Widget _buildHorizontalBookSection(
               separatorBuilder: (_, __) => const SizedBox(width: AppSpacing.md),
               itemBuilder: (context, index) {
                 final book = section.books[index];
-                final isAvailable = (book.stokTersedia ?? 0) > 0;
+                final isAvailable = (book.stokTersedia ?? book.jumlah) > 0;
                 return StaggerCell(
                   index: index,
                   child: SizedBox(
-                    width: 150,
+                    width: 152,
                     child: BookCard(
                       title: book.judul,
                       author: book.penulis,
                       coverUrl: book.coverUrl,
-                      coverColor: _getCoverColor(book.id),
                       isAvailable: isAvailable,
                       bookId: book.id,
                       isGridMode: true,
@@ -385,20 +538,9 @@ Widget _buildHorizontalBookSection(
               },
             ),
           ),
-        if (index != 2) const SizedBox(height: AppSpacing.xl),
+        if (!isLast) const SizedBox(height: AppSpacing.lg),
       ],
     );
-  }
-
-  Color _getCoverColor(int id) {
-    final colors = [
-      AppColors.primary,
-      const Color(0xFF2D3F5F),
-      const Color(0xFF3E4F6B),
-      const Color(0xFF0F1A2E),
-      const Color(0xFF21344F),
-    ];
-    return colors[id % colors.length];
   }
 }
 

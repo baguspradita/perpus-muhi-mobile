@@ -45,24 +45,24 @@ class NoiseOverlay extends StatelessWidget {
 /// Ambient radial gradients for hero sections
 /// Adds depth and focus without heavy graphics
 class AppGradients {
-  // Hero radial gradient - subtle center glow
+  // Hero radial gradient - subtle center glow (AppColors.primary #1E3A5F)
   static const LinearGradient heroRadial = LinearGradient(
     begin: Alignment.topCenter,
     end: Alignment.bottomCenter,
     colors: [
-      Color(0x081A2A4A), // 3% navy at top
-      Color(0x001A2A4A), // transparent at bottom
+      Color(0x081E3A5F), // 3% Soft Academic Navy at top
+      Color(0x001E3A5F), // transparent at bottom
     ],
     stops: [0.0, 0.6],
   );
 
-  // Hero radial gradient - warm amber accent
+  // Hero radial gradient - calm teal accent (AppColors.accent #0F766E / #5EEAD4)
   static const LinearGradient heroWarm = LinearGradient(
     begin: Alignment.topCenter,
     end: Alignment.bottomCenter,
     colors: [
-      Color(0x0AD4A843), // 4% amber at top
-      Color(0x00D4A843), // transparent at bottom
+      Color(0x0A0F766E), // 4% Calm Teal at top
+      Color(0x005EEAD4), // transparent accentLight at bottom
     ],
     stops: [0.0, 0.5],
   );
@@ -74,7 +74,6 @@ class AppGradients {
     double radius = 0.7,
   }) {
     return RadialGradient(
-      center: Alignment.center,
       radius: radius,
       colors: [
         (primaryColor ?? AppColors.primary).withValues(alpha: 0.04),
@@ -96,33 +95,33 @@ class AppGradients {
     stops: [0.0, 1.0],
   );
 
-  // Card hover/press gradient (subtle)
+  // Card hover/press gradient (subtle AppColors.primary #1E3A5F tint)
   static const LinearGradient cardPress = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
     colors: [
-      Color(0x081A2A4A),
-      Color(0x051A2A4A),
+      Color(0x081E3A5F),
+      Color(0x051E3A5F),
     ],
   );
 
-  // Button primary gradient
+  // Button primary gradient (AppColors.primary #1E3A5F)
   static const LinearGradient buttonPrimary = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
     colors: [
-      Color(0xFF1A2A4A),
-      Color(0xFF15203A),
+      AppColors.primary,
+      Color(0xFF162C49),
     ],
   );
 
-  // Button accent gradient
+  // Button accent gradient (AppColors.accent #0F766E -> #134E4A)
   static const LinearGradient buttonAccent = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
     colors: [
-      Color(0xFFD4A843),
-      Color(0xFFB8923A),
+      AppColors.accent,
+      AppColors.onAccentContainer,
     ],
   );
 
@@ -134,7 +133,6 @@ class AppGradients {
         color: AppColors.focusRing.withValues(alpha: 0.2),
         blurRadius: 8,
         spreadRadius: -2,
-        offset: const Offset(0, 0),
       ),
     ],
   );
@@ -239,7 +237,6 @@ class ThemedScaffold extends StatelessWidget {
       appBar: appBar,
       body: useNoiseOverlay
           ? NoiseOverlay(
-              opacity: 0.03,
               child: scaffoldBody,
             )
           : scaffoldBody,
@@ -293,7 +290,7 @@ class ElevatedContainer extends StatelessWidget {
         borderRadius: borderRadius ?? AppRadius.card,
         boxShadow: shadows,
         border: borderColor != null
-            ? Border.all(color: borderColor!, width: 1)
+            ? Border.all(color: borderColor!)
             : null,
       ),
       child: child,

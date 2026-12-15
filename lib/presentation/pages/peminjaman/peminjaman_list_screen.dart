@@ -5,18 +5,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_radius.dart';
+import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
-import '../../../core/theme/app_effects.dart';
 import '../../../domain/entities/peminjaman_entity.dart';
 import '../../providers/dashboard_provider.dart';
 import '../../providers/peminjaman_provider.dart';
+import '../../widgets/app_badge.dart';
 import '../../widgets/app_search_bar.dart';
+import '../../widgets/book_cover_thumbnail.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/loading_shimmer.dart';
-import '../../widgets/app_badge.dart';
-import '../../widgets/procedural_book_cover.dart';
 import '../../widgets/staggered_list.dart';
 
 class PeminjamanScreen extends ConsumerStatefulWidget {
@@ -29,17 +28,25 @@ class PeminjamanScreen extends ConsumerStatefulWidget {
 class _PeminjamanScreenState extends ConsumerState<PeminjamanScreen>
     with SingleTickerProviderStateMixin, WidgetsBindingObserver {
   late TabController _tabController;
+  final TextEditingController _searchController = TextEditingController();
   Timer? _refreshTimer;
   static const _pollInterval = Duration(seconds: 15);
   String _searchQuery = '';
 
   List<PeminjamanEntity> _filterPeminjaman(List<PeminjamanEntity> list) {
-    if (_searchQuery.isEmpty) return list;
-    final query = _searchQuery.toLowerCase();
+    final raw = _searchQuery.trim().toLowerCase();
+    if (raw.isEmpty) return list;
+
+    final idQuery = raw.replaceFirst(RegExp(r'^loan\s*#?|^#'), '').trim();
     return list.where((p) {
-      final matchName = p.userName.toLowerCase().contains(query);
-      final matchBuku = p.details.any((d) => d.judulBuku.toLowerCase().contains(query));
-      return matchName || matchBuku;
+      final loanIdStr = p.id.toString();
+      final matchId = idQuery.isNotEmpty && loanIdStr.contains(idQuery);
+      final matchFormattedId = 'loan #$loanIdStr'.contains(raw);
+      final matchName = p.userName.toLowerCase().contains(raw);
+      final matchBuku = p.details.any(
+        (d) => d.judulBuku.toLowerCase().contains(raw),
+      );
+      return matchId || matchFormattedId || matchName || matchBuku;
     }).toList();
   }
 
@@ -117,6 +124,7 @@ class _PeminjamanScreenState extends ConsumerState<PeminjamanScreen>
     WidgetsBinding.instance.removeObserver(this);
     _tabController.removeListener(_handleTabChange);
     _tabController.dispose();
+    _searchController.dispose();
     super.dispose();
   }
 
@@ -124,16 +132,20 @@ class _PeminjamanScreenState extends ConsumerState<PeminjamanScreen>
   Widget build(BuildContext context) {
     final peminjamanState = ref.watch(peminjamanProvider);
     final activeCount = peminjamanState.peminjamanAktif.length;
+    final currentList = _tabController.index == 0
+        ? peminjamanState.peminjamanAktif
+        : peminjamanState.peminjamanRiwayat;
+    final filteredList = _filterPeminjaman(currentList);
 
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        backgroundColor: Colors.transparent,
+        backgroundColor: AppColors.background,
         elevation: 0,
         scrolledUnderElevation: 0,
-        title: const Text('Loans'),
+        surfaceTintColor: Colors.transparent,
+        title: const Text('My Loans'),
         centerTitle: true,
-        actions: [],
       ),
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -142,31 +154,25 @@ class _PeminjamanScreenState extends ConsumerState<PeminjamanScreen>
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
             child: Container(
-              height: 46,
+              height: 48,
               padding: const EdgeInsets.all(4),
               decoration: BoxDecoration(
-                color: AppColors.surfaceContainerLow,
-                borderRadius: AppRadius.rPill,
+                color: AppColors.surfaceContainerLowest,
+                borderRadius: AppRadius.rMd,
+                border: Border.all(color: AppColors.outlineVariant),
               ),
               child: TabBar(
                 controller: _tabController,
                 indicator: BoxDecoration(
                   color: AppColors.primary,
-                  borderRadius: AppRadius.rPill,
-                  boxShadow: [
-                    BoxShadow(
-                      color: AppColors.shadowPrimary.withValues(alpha: 0.15),
-                      blurRadius: 6,
-                      offset: const Offset(0, 2),
-                    ),
-                  ],
+                  borderRadius: AppRadius.badge,
                 ),
                 indicatorSize: TabBarIndicatorSize.tab,
                 labelColor: AppColors.onPrimary,
                 unselectedLabelColor: AppColors.onSurfaceVariant,
                 labelStyle: AppTypography.labelMd.copyWith(
                   fontSize: 13,
-                  fontWeight: FontWeight.bold,
+                  fontWeight: FontWeight.w600,
                 ),
                 unselectedLabelStyle: AppTypography.labelMd.copyWith(
                   fontSize: 13,
@@ -181,71 +187,25 @@ class _PeminjamanScreenState extends ConsumerState<PeminjamanScreen>
             ),
           ),
           const SizedBox(height: AppSpacing.md),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+            child: AppSearchBar(
+              controller: _searchController,
+              hintText: 'Search loan ID or book title...',
+              onChanged: (val) => setState(() => _searchQuery = val),
+              onClear: () => setState(() => _searchQuery = ''),
+            ),
+          ),
+          const SizedBox(height: AppSpacing.sm),
           Expanded(
-            child: _tabController.index == 0
-                ? _buildActiveTab(context)
-                : _buildHistoryTab(context),
+            child: peminjamanState.isLoading
+                ? _buildLoadingState()
+                : peminjamanState.errorMessage.isNotEmpty
+                    ? _buildErrorState(peminjamanState.errorMessage)
+                    : _buildPeminjamanList(filteredList),
           ),
         ],
       ),
-    );
-  }
-
-  Widget _buildActiveTab(BuildContext context) {
-    final peminjamanState = ref.watch(peminjamanProvider);
-    final filteredList = _filterPeminjaman(peminjamanState.peminjamanAktif);
-
-    return Column(
-      children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-          child: AppSearchBar(
-            hintText: 'Search member name or book...',
-            onChanged: (val) {
-              setState(() {
-                _searchQuery = val;
-              });
-            },
-          ),
-        ),
-        const SizedBox(height: AppSpacing.sm),
-        Expanded(
-          child: peminjamanState.isLoading
-              ? _buildLoadingState()
-              : peminjamanState.errorMessage.isNotEmpty
-                  ? _buildErrorState(peminjamanState.errorMessage)
-                  : _buildPeminjamanList(filteredList),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildHistoryTab(BuildContext context) {
-    final peminjamanState = ref.watch(peminjamanProvider);
-    final filteredList = _filterPeminjaman(peminjamanState.peminjamanRiwayat);
-
-    return Column(
-      children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-          child: AppSearchBar(
-            hintText: 'Search member name or book...',
-            onChanged: (val) {
-              setState(() {
-                _searchQuery = val;
-              });
-            },
-          ),
-        ),
-        const SizedBox(height: AppSpacing.sm),
-        Expanded(
-          child: peminjamanState.isLoading
-              ? _buildLoadingState()
-              : peminjamanState.errorMessage.isNotEmpty
-                  ? _buildErrorState(peminjamanState.errorMessage)
-                  : _buildPeminjamanList(filteredList),
-        ),
-      ],
     );
   }
 
@@ -256,7 +216,7 @@ class _PeminjamanScreenState extends ConsumerState<PeminjamanScreen>
       itemBuilder: (_, __) => const Padding(
         padding: EdgeInsets.only(bottom: AppSpacing.sm),
         child: LoadingShimmer(
-          height: 180,
+          height: 124,
           width: double.infinity,
           borderRadius: 16,
         ),
@@ -305,15 +265,24 @@ class _PeminjamanScreenState extends ConsumerState<PeminjamanScreen>
             padding: const EdgeInsets.all(AppSpacing.md),
             child: EmptyState(
               icon: Icons.history_outlined,
-              title: _tabController.index == 0
-                  ? 'No Active Loans'
-                  : 'No Loan History',
-              subtitle: _tabController.index == 0
-                  ? 'Your active loans will appear here.'
-                  : 'Your loan history will appear here.',
-              actionLabel: 'Reload',
+              title: _searchQuery.trim().isNotEmpty
+                  ? 'No Matching Loans'
+                  : (_tabController.index == 0
+                      ? 'No Active Loans'
+                      : 'No Loan History'),
+              subtitle: _searchQuery.trim().isNotEmpty
+                  ? 'No loans found matching "${_searchQuery.trim()}"'
+                  : (_tabController.index == 0
+                      ? 'Your active loans will appear here.'
+                      : 'Your loan history will appear here.'),
+              actionLabel: _searchQuery.trim().isNotEmpty ? 'Clear Search' : 'Reload',
               onAction: () {
-                ref.read(peminjamanProvider.notifier).loadAllData();
+                if (_searchQuery.trim().isNotEmpty) {
+                  _searchController.clear();
+                  setState(() => _searchQuery = '');
+                } else {
+                  ref.read(peminjamanProvider.notifier).loadAllData();
+                }
               },
             ),
           ),
@@ -325,7 +294,12 @@ class _PeminjamanScreenState extends ConsumerState<PeminjamanScreen>
       onRefresh: _handleRefresh,
       child: ListView.builder(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(AppSpacing.md, 0, AppSpacing.md, AppSpacing.md),
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.md,
+          AppSpacing.xs,
+          AppSpacing.md,
+          AppSpacing.lg,
+        ),
         itemCount: peminjaman.length,
         itemBuilder: (context, index) => StaggerCell(
           index: index,
@@ -336,18 +310,17 @@ class _PeminjamanScreenState extends ConsumerState<PeminjamanScreen>
   }
 
   Widget _buildPeminjamanCard(
-      BuildContext context, PeminjamanEntity peminjaman) {
+    BuildContext context,
+    PeminjamanEntity peminjaman,
+  ) {
     final detail = peminjaman.details.isNotEmpty ? peminjaman.details.first : null;
     final judul = detail?.judulBuku ?? 'Unknown Book';
-    final penulis = detail?.penulis ?? 'Unknown Author';
     final coverUrl = detail?.coverUrl;
-    final bookId = detail?.bukuId ?? peminjaman.id;
 
     final isReturned = peminjaman.status.toLowerCase() == 'dikembalikan' ||
         peminjaman.status.toLowerCase() == 'kembali' ||
         peminjaman.tglKembali != null;
 
-    final tglPinjamFormatted = formatDateShort(peminjaman.tglPinjam);
     final tglJatuhTempoFormatted = formatDateShort(peminjaman.tglJatuhTempo);
     final denda = peminjaman.hitungDenda();
 
@@ -362,114 +335,93 @@ class _PeminjamanScreenState extends ConsumerState<PeminjamanScreen>
       }
     }
 
-    return Container(
-      margin: const EdgeInsets.only(bottom: AppSpacing.sm),
-      decoration: BoxDecoration(
-        color: AppColors.surfaceContainerLowest,
-        borderRadius: AppRadius.card,
-        border: isLate && !isReturned
-            ? Border.all(color: AppColors.danger, width: 1.5)
-            : null,
-        boxShadow: AppGradients.elevation2,
-      ),
-      clipBehavior: Clip.hardEdge,
-      child: InkWell(
-        onTap: () => _showPeminjamanDetail(context, peminjaman),
-        borderRadius: AppRadius.card,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 180),
-          child: IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                // Cover thumbnail
-                ClipRRect(
-                  borderRadius: const BorderRadius.only(
-                    topLeft: Radius.circular(16),
-                    bottomLeft: Radius.circular(16),
-                  ),
-                  child: SizedBox(
-                    width: 120,
-                    child: coverUrl != null && coverUrl.isNotEmpty
-                        ? Image.network(
-                            coverUrl,
-                            fit: BoxFit.cover,
-                            errorBuilder: (context, error, stackTrace) =>
-                                _buildCoverPlaceholder(bookId, judul),
-                          )
-                        : _buildCoverPlaceholder(bookId, judul),
-                  ),
-                ),
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.all(AppSpacing.md),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Expanded(
-                              child: Text(
-                                judul,
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                                style: AppTypography.bodyLg.copyWith(
-                                  fontWeight: FontWeight.w700,
-                                  color: AppColors.onSurface,
-                                  fontSize: 15,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: AppSpacing.sm),
-                            _buildStatusBadge(isReturned, isLate, peminjaman),
-                          ],
-                        ),
-                        const SizedBox(height: AppSpacing.xs),
-                        Text(
-                          penulis.isNotEmpty ? penulis : 'Unknown Author',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: AppTypography.bodySm.copyWith(
-                            color: AppColors.onSurfaceVariant,
-                            fontSize: 12,
-                          ),
-                        ),
-                        const SizedBox(height: AppSpacing.sm),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: _MetaDate(
-                                label: 'Borrowed',
-                                value: tglPinjamFormatted,
-                              ),
-                            ),
-                            Expanded(
-                              child: _MetaDate(
-                                label: isReturned ? 'Returned' : 'Due',
-                                value: isReturned
-                                    ? formatDateShort(peminjaman.tglKembali ?? '')
-                                    : tglJatuhTempoFormatted,
-                                danger: isLate && !isReturned,
-                              ),
-                            ),
-                          ],
-                        ),
-                        if (isLate && !isReturned && denda > 0) ...[
-                          const SizedBox(height: AppSpacing.xs),
-                          Text(
-                            'Fine: ${_formatCurrency(denda)}',
-                            style: AppTypography.bodySmall.copyWith(
-                              color: AppColors.danger,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ],
-                      ],
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpacing.md),
+      child: Semantics(
+        button: true,
+        label: '$judul, Loan #${peminjaman.id}',
+        child: Material(
+          color: AppColors.surfaceContainerLowest,
+          borderRadius: AppRadius.card,
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: () => _showPeminjamanDetail(context, peminjaman),
+            borderRadius: AppRadius.card,
+            child: Ink(
+              decoration: BoxDecoration(
+                color: AppColors.surfaceContainerLowest,
+                borderRadius: AppRadius.card,
+                border: isLate && !isReturned
+                    ? Border.all(color: AppColors.danger, width: 1.5)
+                    : Border.all(color: AppColors.outlineVariant),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(AppSpacing.md),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    BookCoverThumbnail(
+                      coverUrl: coverUrl,
+                      width: 68,
+                      height: 92,
+                      iconSize: 28,
+                      borderRadius: AppRadius.rSm,
                     ),
-                  ),
+                    const SizedBox(width: AppSpacing.md),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            judul,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTypography.titleLg.copyWith(
+                              fontWeight: FontWeight.w600,
+                              color: AppColors.onSurface,
+                              height: 1.25,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            'Loan #${peminjaman.id}',
+                            style: AppTypography.dataXs.copyWith(
+                              color: AppColors.textMuted,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            isReturned
+                                ? 'Returned: ${formatDateShort(peminjaman.tglKembali ?? '')}'
+                                : 'Due: $tglJatuhTempoFormatted',
+                            style: AppTypography.bodySm.copyWith(
+                              color: isLate && !isReturned
+                                  ? AppColors.danger
+                                  : AppColors.onSurfaceVariant,
+                              fontWeight: isLate && !isReturned
+                                  ? FontWeight.w600
+                                  : FontWeight.w400,
+                            ),
+                          ),
+                          if (isLate && !isReturned && denda > 0) ...[
+                            const SizedBox(height: 2),
+                            Text(
+                              'Fine: ${_formatCurrency(denda)}',
+                              style: AppTypography.bodySm.copyWith(
+                                color: AppColors.danger,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ],
+                          const SizedBox(height: 8),
+                          _buildStatusBadge(isReturned, isLate, peminjaman),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
-              ],
+              ),
             ),
           ),
         ),
@@ -483,58 +435,71 @@ class _PeminjamanScreenState extends ConsumerState<PeminjamanScreen>
     PeminjamanEntity peminjaman,
   ) {
     if (isReturned) {
-      return AppBadge(
+      return const AppBadge(
         text: 'Returned',
         variant: AppBadgeVariant.success,
-        fontSize: 10,
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        fontSize: 11,
+        padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       );
     }
     if (isLate) {
-      return AppBadge(
+      return const AppBadge(
         text: 'Overdue',
         variant: AppBadgeVariant.danger,
-        fontSize: 10,
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        fontSize: 11,
+        padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       );
     }
     if (peminjaman.tglJatuhTempo.isNotEmpty) {
-      final jatuh = DateTime.tryParse(peminjaman.tglJatuhTempo);
-      if (jatuh != null) {
-        final diff = jatuh.difference(DateTime.now()).inDays;
-        return AppBadge(
-          text: '$diff ${diff == 1 ? "Day" : "Days"} Left',
-          variant: AppBadgeVariant.info,
-          fontSize: 10,
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      final parsed = DateTime.tryParse(peminjaman.tglJatuhTempo);
+      if (parsed != null) {
+        final now = DateTime.now();
+        final nowDay = DateTime(now.year, now.month, now.day);
+        final dueDay = DateTime(parsed.year, parsed.month, parsed.day);
+        final diff = dueDay.difference(nowDay).inDays;
+
+        if (diff <= 0) {
+          return const AppBadge(
+            text: 'Due today',
+            variant: AppBadgeVariant.warning,
+            fontSize: 11,
+            padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+          );
+        }
+        if (diff <= 3) {
+          return AppBadge(
+            text: 'Due in $diff ${diff == 1 ? "day" : "days"}',
+            variant: AppBadgeVariant.warning,
+            fontSize: 11,
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+          );
+        }
+        return const AppBadge(
+          text: 'Active',
+          variant: AppBadgeVariant.success,
+          fontSize: 11,
+          padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
         );
       }
     }
     final statusText = switch (peminjaman.status.toLowerCase()) {
-      'dipinjam' => 'Borrowed',
+      'dipinjam' => 'Active',
       'kembali' || 'dikembalikan' => 'Returned',
       'terlambat' => 'Overdue',
       _ => peminjaman.status,
     };
     return AppBadge(
       text: statusText,
-      variant: AppBadgeVariant.warning,
-      fontSize: 10,
+      variant: AppBadgeVariant.info,
+      fontSize: 11,
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
     );
   }
 
-  Widget _buildCoverPlaceholder(int id, String title) {
-    return ProceduralBookCover(
-      title: title,
-      author: '',
-      bookId: id,
-      fit: BoxFit.cover,
-    );
-  }
-
   void _showPeminjamanDetail(
-      BuildContext context, PeminjamanEntity peminjaman) {
+    BuildContext context,
+    PeminjamanEntity peminjaman,
+  ) {
     final statusText = switch (peminjaman.status.toLowerCase()) {
       'dipinjam' => 'Borrowed',
       'kembali' || 'dikembalikan' => 'Returned',
@@ -544,30 +509,37 @@ class _PeminjamanScreenState extends ConsumerState<PeminjamanScreen>
 
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (dialogContext) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: AppRadius.rMd),
-        title: const Text('Loan Details'),
+        title: Text('Loan #${peminjaman.id}'),
         content: SingleChildScrollView(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
+              _buildDetailRow('Loan ID', '#${peminjaman.id}'),
               _buildDetailRow('Borrower', peminjaman.userName),
               _buildDetailRow('Borrow Date', formatDate(peminjaman.tglPinjam)),
               _buildDetailRow('Due Date', formatDate(peminjaman.tglJatuhTempo)),
               _buildDetailRow('Status', statusText),
               if (peminjaman.denda != null && peminjaman.denda! > 0)
-                _buildDetailRow('Fine', 'Rp ${peminjaman.denda}'),
+                _buildDetailRow('Fine', _formatCurrency(peminjaman.denda!)),
               const SizedBox(height: AppSpacing.sm),
-              Text('Book Details:',
-                  style: AppTypography.heading3.copyWith(fontSize: 14)),
+              Text(
+                'Book Details:',
+                style: AppTypography.heading3.copyWith(fontSize: 14),
+              ),
               ...peminjaman.details.map(
                 (detail) => Padding(
-                  padding: const EdgeInsets.only(top: 2),
+                  padding: const EdgeInsets.only(top: 4),
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Icon(Icons.menu_book, size: 16),
+                      const Icon(
+                        Icons.menu_book_rounded,
+                        size: 16,
+                        color: AppColors.primary,
+                      ),
                       const SizedBox(width: AppSpacing.sm),
                       Expanded(
                         child: Column(
@@ -577,6 +549,7 @@ class _PeminjamanScreenState extends ConsumerState<PeminjamanScreen>
                               detail.judulBuku,
                               style: AppTypography.bodySmall.copyWith(
                                 fontWeight: FontWeight.w600,
+                                color: AppColors.onSurface,
                               ),
                             ),
                             const SizedBox(height: 2),
@@ -605,10 +578,12 @@ class _PeminjamanScreenState extends ConsumerState<PeminjamanScreen>
             TextButton(
               onPressed: () {
                 showDialog(
-                  context: context,
+                  context: dialogContext,
                   builder: (ctx) => AlertDialog(
                     title: const Text('Confirmation'),
-                    content: const Text('Are you sure you want to return this book?'),
+                    content: const Text(
+                      'Are you sure you want to return this book?',
+                    ),
                     actions: [
                       TextButton(
                         onPressed: () => Navigator.pop(ctx),
@@ -617,17 +592,25 @@ class _PeminjamanScreenState extends ConsumerState<PeminjamanScreen>
                       TextButton(
                         onPressed: () async {
                           Navigator.pop(ctx);
-                          Navigator.pop(context); // Close the detail dialog
-                          
-                          final notifier = ref.read(peminjamanProvider.notifier);
+                          Navigator.pop(dialogContext);
+
+                          final notifier =
+                              ref.read(peminjamanProvider.notifier);
                           await notifier.kembaliPeminjaman(peminjaman.id);
-                          
-                          if (mounted) {
-                            final error = ref.read(peminjamanProvider).errorMessage;
+
+                          if (context.mounted) {
+                            final error =
+                                ref.read(peminjamanProvider).errorMessage;
                             if (error.isNotEmpty) {
-                              ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error)));
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(content: Text(error)),
+                              );
                             } else {
-                              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Book successfully returned')));
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                  content: Text('Book successfully returned'),
+                                ),
+                              );
                             }
                           }
                         },
@@ -637,10 +620,13 @@ class _PeminjamanScreenState extends ConsumerState<PeminjamanScreen>
                   ),
                 );
               },
-              child: const Text('Return Book', style: TextStyle(color: Colors.red)),
+              child: const Text(
+                'Return Book',
+                style: TextStyle(color: AppColors.danger),
+              ),
             ),
           TextButton(
-            onPressed: () => Navigator.pop(context),
+            onPressed: () => Navigator.pop(dialogContext),
             child: const Text('Close'),
           ),
         ],
@@ -656,14 +642,19 @@ class _PeminjamanScreenState extends ConsumerState<PeminjamanScreen>
         children: [
           SizedBox(
             width: 100,
-            child: Text(label,
-                style: AppTypography.bodyMedium
-                    .copyWith(color: AppColors.onSurfaceVariant)),
+            child: Text(
+              label,
+              style: AppTypography.bodyMedium.copyWith(
+                color: AppColors.onSurfaceVariant,
+              ),
+            ),
           ),
           Expanded(
             child: Text(
               value,
-              style: AppTypography.bodyMedium.copyWith(color: AppColors.onSurface),
+              style: AppTypography.bodyMedium.copyWith(
+                color: AppColors.onSurface,
+              ),
             ),
           ),
         ],
@@ -676,8 +667,18 @@ class _PeminjamanScreenState extends ConsumerState<PeminjamanScreen>
     try {
       final date = DateTime.parse(dateStr);
       final months = [
-        'January', 'February', 'March', 'April', 'May', 'June',
-        'July', 'August', 'September', 'October', 'November', 'December'
+        'January',
+        'February',
+        'March',
+        'April',
+        'May',
+        'June',
+        'July',
+        'August',
+        'September',
+        'October',
+        'November',
+        'December',
       ];
       return '${date.day} ${months[date.month - 1]} ${date.year}';
     } catch (e) {
@@ -690,8 +691,18 @@ class _PeminjamanScreenState extends ConsumerState<PeminjamanScreen>
     try {
       final date = DateTime.parse(dateStr);
       final shortMonths = [
-        'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-        'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
+        'Jan',
+        'Feb',
+        'Mar',
+        'Apr',
+        'May',
+        'Jun',
+        'Jul',
+        'Aug',
+        'Sep',
+        'Oct',
+        'Nov',
+        'Dec',
       ];
       return '${date.day} ${shortMonths[date.month - 1]} ${date.year}';
     } catch (e) {
@@ -706,41 +717,5 @@ class _PeminjamanScreenState extends ConsumerState<PeminjamanScreen>
       decimalDigits: 0,
     );
     return format.format(value);
-  }
-}
-
-class _MetaDate extends StatelessWidget {
-  final String label;
-  final String value;
-  final bool danger;
-
-  const _MetaDate({
-    required this.label,
-    required this.value,
-    this.danger = false,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          label.toUpperCase(),
-          style: AppTypography.labelSm.copyWith(
-            color: AppColors.onSurfaceVariant.withValues(alpha: 0.8),
-            fontSize: 9,
-          ),
-        ),
-        const SizedBox(height: 2),
-        Text(
-          value,
-          style: AppTypography.dataXs.copyWith(
-            fontWeight: FontWeight.w600,
-            color: danger ? AppColors.danger : AppColors.onSurface,
-          ),
-        ),
-      ],
-    );
   }
 }

@@ -4,8 +4,9 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/routes/route_names.dart';
 import '../../core/theme/app_colors.dart';
-import '../../core/theme/app_typography.dart';
 import '../../core/theme/app_effects.dart';
+import '../../core/theme/app_radius.dart';
+import '../../core/theme/app_typography.dart';
 import '../providers/auth_provider.dart';
 
 class SplashPage extends ConsumerStatefulWidget {
@@ -93,8 +94,8 @@ class _SplashPageState extends ConsumerState<SplashPage>
               child: DecoratedBox(
                 decoration: BoxDecoration(
                   gradient: AppGradients.heroCenterRadial(
-                    primaryColor: Colors.white.withValues(alpha: 0.03),
-                    accentColor: AppColors.accent.withValues(alpha: 0.02),
+                    primaryColor: Colors.white.withValues(alpha: 0.04),
+                    accentColor: AppColors.accentLight.withValues(alpha: 0.06),
                     radius: 0.8,
                   ),
                 ),
@@ -110,13 +111,25 @@ class _SplashPageState extends ConsumerState<SplashPage>
                   children: [
                     FadeTransition(
                       opacity: _logoFade,
-                      child: Image.asset(
-                        'assets/images/logo-muhi.png',
-                        height: 92,
-                        fit: BoxFit.contain,
+                      child: Container(
+                        width: 112,
+                        height: 112,
+                        padding: const EdgeInsets.all(14),
+                        decoration: BoxDecoration(
+                          color: AppColors.surfaceContainerLowest,
+                          borderRadius: AppRadius.rXl,
+                          border: Border.all(
+                            color: Colors.white.withValues(alpha: 0.16),
+                          ),
+                          boxShadow: AppGradients.elevation3,
+                        ),
+                        child: Image.asset(
+                          'assets/images/logo-muhi.png',
+                          fit: BoxFit.contain,
+                        ),
                       ),
                     ),
-                    const SizedBox(height: 18),
+                    const SizedBox(height: 20),
                     SlideTransition(
                       position: _textSlide,
                       child: FadeTransition(
@@ -127,17 +140,17 @@ class _SplashPageState extends ConsumerState<SplashPage>
                               'Muhi Library',
                               textAlign: TextAlign.center,
                               style: AppTypography.displaySm.copyWith(
-                                color: Colors.white,
+                                color: AppColors.onPrimary,
                                 fontWeight: FontWeight.w700,
                               ),
                             ),
-                            const SizedBox(height: 6),
+                            const SizedBox(height: 8),
                             Text(
-                              'Book Management System',
+                              'SMA Muhammadiyah 1 Library Portal',
                               textAlign: TextAlign.center,
-                              style: AppTypography.bodySm.copyWith(
-                                color: Colors.white.withValues(alpha: 0.8),
-                                letterSpacing: 1.2,
+                              style: AppTypography.bodyMd.copyWith(
+                                color: AppColors.surfaceContainerHigh,
+                                letterSpacing: 0.3,
                               ),
                             ),
                           ],
@@ -213,7 +226,7 @@ class _LoadingDotState extends State<_LoadingDot>
             width: 7,
             height: 7,
             decoration: BoxDecoration(
-              color: Colors.white.withAlpha((opacity * 255).round()),
+              color: AppColors.accentLight.withAlpha((opacity * 255).round()),
               shape: BoxShape.circle,
             ),
           ),

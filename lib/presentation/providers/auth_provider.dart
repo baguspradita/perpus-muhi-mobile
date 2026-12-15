@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/dependency_injection/injection_container.dart';
+import '../../core/errors/failures.dart';
 import '../../core/services/local_storage_service.dart';
 import '../../domain/entities/auth_token_entity.dart';
 import '../../domain/entities/user_entity.dart';
@@ -43,6 +44,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
   final RegisterUseCase _registerUseCase;
   final LogoutUseCase _logoutUseCase;
   final GetProfileUseCase _getProfileUseCase;
+  final LocalStorageService? _localStorageService;
   bool _initialized = false;
 
   AuthNotifier({
@@ -50,7 +52,11 @@ class AuthNotifier extends StateNotifier<AuthState> {
     required this._registerUseCase,
     required this._logoutUseCase,
     required this._getProfileUseCase,
-  })  : super(const AuthState());
+    LocalStorageService? localStorageService,
+  })  : _localStorageService = localStorageService,
+        super(const AuthState());
+
+  LocalStorageService get _storage => _localStorageService ?? sl<LocalStorageService>();
 
   Future<void> initialize() async {
     if (_initialized) return;
@@ -58,7 +64,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
 
     state = state.copyWith(isLoading: true);
 
-    final token = await sl<LocalStorageService>().read('access_token');
+    final token = await _storage.read('access_token');
     if (token == null || token.isEmpty) {
       state = state.copyWith(isLoading: false, isAuthenticated: false);
       return;
@@ -78,7 +84,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
               isAuthenticated: false,
               errorMessage: 'Staff accounts cannot access the mobile application. Please use the admin web portal.',
             );
-            sl<LocalStorageService>().delete('access_token');
+            _storage.delete('access_token');
             success = true; // stop retrying
           } else {
             state = state.copyWith(isLoading: false, isAuthenticated: true, user: user);
@@ -116,20 +122,11 @@ class AuthNotifier extends StateNotifier<AuthState> {
         state = state.copyWith(isLoading: false, errorMessage: failure.message);
         return false;
       },
-      (authToken) async {
-        state = state.copyWith(isLoading: false, authToken: authToken, isAuthenticated: true, errorMessage: '');
-        await loadUserProfile();
-        if (state.user?.role == 'petugas') {
-          await sl<LocalStorageService>().delete('access_token');
-          state = const AuthState(
-            isLoading: false,
-            isAuthenticated: false,
-            errorMessage: 'Access denied: staff accounts cannot use the mobile application. Please use the admin web portal.',
-          );
-          return false;
-        }
-        return true;
-      },
+      (authToken) => _completeAuthSuccess(
+        authToken,
+        staffDeniedMessage:
+            'Access denied: staff accounts cannot use the mobile application. Please use the admin web portal.',
+      ),
     );
   }
 
@@ -169,35 +166,87 @@ class AuthNotifier extends StateNotifier<AuthState> {
         state = state.copyWith(isLoading: false, errorMessage: failure.message);
         return false;
       },
-      (authToken) async {
-        state = state.copyWith(isLoading: false, authToken: authToken, isAuthenticated: true, errorMessage: '');
-        await loadUserProfile();
-        if (state.user?.role == 'petugas') {
-          await sl<LocalStorageService>().delete('access_token');
-          state = const AuthState(
-            isLoading: false,
-            isAuthenticated: false,
-            errorMessage: 'Access denied: staff accounts cannot access the mobile application. Please use the admin web portal.',
-          );
-          return false;
-        }
-        return true;
-      },
+      (authToken) => _completeAuthSuccess(
+        authToken,
+        staffDeniedMessage:
+            'Access denied: staff accounts cannot access the mobile application. Please use the admin web portal.',
+      ),
     );
+  }
+
+  Future<bool> _completeAuthSuccess(
+    AuthTokenEntity authToken, {
+    required String staffDeniedMessage,
+  }) async {
+    if (authToken.user?.role == 'petugas') {
+      await _storage.delete('access_token');
+      state = AuthState(
+        isLoading: false,
+        isAuthenticated: false,
+        errorMessage: staffDeniedMessage,
+      );
+      return false;
+    }
+
+    if (authToken.user != null) {
+      state = state.copyWith(
+        isLoading: false,
+        authToken: authToken,
+        user: authToken.user,
+        isAuthenticated: true,
+        errorMessage: '',
+      );
+      await loadUserProfile();
+    } else {
+      state = state.copyWith(authToken: authToken, errorMessage: '');
+      await loadUserProfile();
+      if (!state.isAuthenticated) {
+        return false;
+      }
+      state = state.copyWith(isLoading: false);
+    }
+
+    if (state.user?.role == 'petugas') {
+      await _storage.delete('access_token');
+      state = AuthState(
+        isLoading: false,
+        isAuthenticated: false,
+        errorMessage: staffDeniedMessage,
+      );
+      return false;
+    }
+
+    return state.isAuthenticated;
   }
 
   Future<void> loadUserProfile() async {
     final result = await _getProfileUseCase();
     result.fold(
       (failure) {
+        if (failure is UnauthorizedFailure) {
+          state = AuthState(
+            isLoading: false,
+            isAuthenticated: false,
+            errorMessage: failure.message,
+          );
+          return;
+        }
         if (state.isAuthenticated) {
           state = state.copyWith(errorMessage: failure.message);
         } else {
-          state = state.copyWith(isAuthenticated: false, errorMessage: failure.message);
+          state = state.copyWith(
+            isLoading: false,
+            isAuthenticated: false,
+            errorMessage: failure.message,
+          );
         }
       },
       (user) {
-        state = state.copyWith(user: user, isAuthenticated: true);
+        state = state.copyWith(
+          isLoading: false,
+          user: user,
+          isAuthenticated: true,
+        );
       },
     );
   }

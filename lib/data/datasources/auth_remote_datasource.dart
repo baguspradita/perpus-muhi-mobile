@@ -38,10 +38,16 @@ class AuthRemoteDataSource {
       final responseData = body['data'] as Map<String, dynamic>?;
       if (responseData == null) throw ServerException('Data not found');
 
+      final rawUser = responseData['user'];
+      final parsedUser = rawUser is Map<String, dynamic>
+          ? UserEntity.fromJson({'user': rawUser})
+          : null;
+
       return AuthTokenEntity(
         accessToken: responseData['token'] as String? ?? '',
         tokenType: 'bearer',
         expiresIn: 3600,
+        user: parsedUser,
       );
     } on ServerException {
       rethrow;

@@ -76,15 +76,23 @@ class _AppCardState extends State<AppCard> {
 
     if (widget.onTap == null) return card;
 
-    return GestureDetector(
-      onTapDown: widget.enablePress ? (_) => setState(() => _isPressed = true) : null,
-      onTapUp: widget.enablePress ? (_) => setState(() => _isPressed = false) : null,
-      onTapCancel: widget.enablePress ? () => setState(() => _isPressed = false) : null,
-      onTap: widget.onTap,
-      child: AnimatedScale(
-        scale: _isPressed && widget.enablePress ? AppMotion.pressScale : 1.0,
-        duration: AppMotion.fast,
-        child: card,
+    return Semantics(
+      button: true,
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: widget.borderRadius ?? AppRadius.card,
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: widget.onTap,
+          onHighlightChanged: widget.enablePress
+              ? (highlighted) => setState(() => _isPressed = highlighted)
+              : null,
+          child: AnimatedScale(
+            scale: _isPressed && widget.enablePress ? AppMotion.pressScale : 1.0,
+            duration: AppMotion.fast,
+            child: card,
+          ),
+        ),
       ),
     );
   }
