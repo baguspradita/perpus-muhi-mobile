@@ -14,6 +14,7 @@ import 'package:perpus_mobile/core/routes/route_names.dart';
 import 'package:perpus_mobile/core/services/local_storage_service.dart';
 import 'package:perpus_mobile/core/theme/app_colors.dart';
 import 'package:perpus_mobile/core/theme/app_theme.dart';
+import 'package:perpus_mobile/core/utils/category_label_utils.dart';
 import 'package:perpus_mobile/domain/entities/auth_token_entity.dart';
 import 'package:perpus_mobile/domain/entities/buku_entity.dart';
 import 'package:perpus_mobile/domain/entities/dashboard_entity.dart';
@@ -685,7 +686,10 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Muhi Library'), findsOneWidget);
+    expect(find.text('SMA Muhammadiyah 1'), findsOneWidget);
     expect(find.text('Sign in to your account'), findsOneWidget);
+    expect(find.text('Email Address'), findsOneWidget);
+    expect(find.text('Password'), findsOneWidget);
 
     final fields = tester.widgetList<TextField>(find.byType(TextField)).toList();
     expect(fields.length, 2);
@@ -754,6 +758,8 @@ void main() {
     expect(backSize.width, greaterThanOrEqualTo(44));
     expect(backSize.height, greaterThanOrEqualTo(44));
 
+    expect(find.text('Create Member Account'), findsOneWidget);
+    expect(find.text('Join Muhi Library'), findsOneWidget);
     expect(find.text('Student'), findsOneWidget);
     expect(find.text('Teacher'), findsOneWidget);
     expect(find.text('Student ID (NISN)'), findsOneWidget);
@@ -1206,7 +1212,7 @@ void main() {
           ],
         ),
       ],
-      historyLoans: const [
+      historyLoans: [
         PeminjamanEntity(
           id: 12,
           userId: 7,
@@ -1215,7 +1221,7 @@ void main() {
           tglJatuhTempo: '2026-10-08',
           tglKembali: '2026-10-07',
           status: 'dikembalikan',
-          details: [
+          details: const [
             DetailPeminjamanEntity(
               id: 3,
               bukuId: 12,
@@ -1250,15 +1256,18 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    final expectedCode41 = 'PJM-${now.year}-0041';
+    final expectedCode39 = 'PJM-${now.year}-0039';
+
     expect(find.text('Active (2)'), findsOneWidget);
     expect(find.text('History'), findsOneWidget);
     expect(find.text('Search loan ID or book title...'), findsOneWidget);
-    expect(find.text('Loan #41'), findsOneWidget);
-    expect(find.text('Loan #39'), findsOneWidget);
+    expect(find.text(expectedCode41), findsOneWidget);
+    expect(find.text(expectedCode39), findsOneWidget);
     expect(find.text('Due in 2 days'), findsOneWidget);
     expect(find.text('Active'), findsOneWidget);
 
-    final loanIdText = tester.widget<Text>(find.text('Loan #41'));
+    final loanIdText = tester.widget<Text>(find.text(expectedCode41));
     expect(loanIdText.style?.fontFamily, contains('JetBrainsMono'));
 
     // TabBar indicator uses #1E3A5F
@@ -1266,8 +1275,8 @@ void main() {
     final indicator = tabBar.indicator as BoxDecoration;
     expect(indicator.color, const Color(0xFF1E3A5F));
 
-    // Search by numeric loan ID
-    await tester.enterText(find.byType(TextField), '#41');
+    // Search by formatted loan code
+    await tester.enterText(find.byType(TextField), expectedCode41);
     await tester.pumpAndSettle();
     expect(find.text('Bumi Manusia'), findsOneWidget);
     expect(find.text('Laskar Pelangi'), findsNothing);
@@ -1283,7 +1292,7 @@ void main() {
     await tester.tap(find.text('History'));
     await tester.pumpAndSettle();
     expect(find.text('Negeri 5 Menara'), findsOneWidget);
-    expect(find.text('Loan #12'), findsOneWidget);
+    expect(find.text('PJM-2026-0012'), findsOneWidget);
     expect(find.text('Returned'), findsOneWidget);
   });
 
@@ -1850,5 +1859,19 @@ void main() {
     await tester.tap(pwBtnFinder);
     await tester.pumpAndSettle();
     expect(profileRepo.passwordCalls, 1);
+  });
+
+  test('CategoryLabelUtils and CategoryItem.fromApiData normalize Indonesian categories to English', () {
+    expect(CategoryLabelUtils.toEnglishLabel('Fiksi'), 'Fiction');
+    expect(CategoryLabelUtils.toEnglishLabel('Non Fiksi'), 'Non-Fiction');
+    expect(CategoryLabelUtils.toEnglishLabel('Buku Pelajaran'), 'Textbook');
+    expect(CategoryLabelUtils.toEnglishLabel('Referensi'), 'Reference');
+
+    final items = CategoryItem.fromApiData([
+      {'id': 1, 'nama_kategori': 'Fiksi'},
+      {'id': 2, 'nama_kategori': 'Non Fiksi'},
+      {'id': 3, 'nama_kategori': 'Sains'},
+    ]);
+    expect(items.map((e) => e.label).toList(), ['Fiction', 'Non-Fiction', 'Science']);
   });
 }

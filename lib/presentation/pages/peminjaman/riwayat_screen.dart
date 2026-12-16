@@ -270,7 +270,7 @@ class _RiwayatScreenState extends ConsumerState<RiwayatScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              _buildDetailRow('ID', peminjaman.id.toString()),
+              _buildDetailRow('Loan ID', peminjaman.kodePeminjaman),
               _buildDetailRow('Borrower', peminjaman.userName),
               _buildDetailRow('Borrow Date',
                   AppDateUtils.formatDate(DateTime.tryParse(peminjaman.tglPinjam) ?? DateTime.now())),

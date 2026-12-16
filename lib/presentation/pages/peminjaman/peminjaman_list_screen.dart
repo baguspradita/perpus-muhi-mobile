@@ -9,6 +9,7 @@ import '../../../core/theme/app_radius.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../domain/entities/peminjaman_entity.dart';
+import '../../providers/auth_provider.dart';
 import '../../providers/dashboard_provider.dart';
 import '../../providers/peminjaman_provider.dart';
 import '../../widgets/app_badge.dart';
@@ -40,13 +41,13 @@ class _PeminjamanScreenState extends ConsumerState<PeminjamanScreen>
     final idQuery = raw.replaceFirst(RegExp(r'^loan\s*#?|^#'), '').trim();
     return list.where((p) {
       final loanIdStr = p.id.toString();
+      final matchKode = p.kodePeminjaman.toLowerCase().contains(raw);
       final matchId = idQuery.isNotEmpty && loanIdStr.contains(idQuery);
-      final matchFormattedId = 'loan #$loanIdStr'.contains(raw);
       final matchName = p.userName.toLowerCase().contains(raw);
       final matchBuku = p.details.any(
         (d) => d.judulBuku.toLowerCase().contains(raw),
       );
-      return matchId || matchFormattedId || matchName || matchBuku;
+      return matchKode || matchId || matchName || matchBuku;
     }).toList();
   }
 
@@ -339,7 +340,7 @@ class _PeminjamanScreenState extends ConsumerState<PeminjamanScreen>
       padding: const EdgeInsets.only(bottom: AppSpacing.md),
       child: Semantics(
         button: true,
-        label: '$judul, Loan #${peminjaman.id}',
+        label: '$judul, ${peminjaman.kodePeminjaman}',
         child: Material(
           color: AppColors.surfaceContainerLowest,
           borderRadius: AppRadius.card,
@@ -384,7 +385,7 @@ class _PeminjamanScreenState extends ConsumerState<PeminjamanScreen>
                           ),
                           const SizedBox(height: 4),
                           Text(
-                            'Loan #${peminjaman.id}',
+                            peminjaman.kodePeminjaman,
                             style: AppTypography.dataXs.copyWith(
                               color: AppColors.textMuted,
                               fontWeight: FontWeight.w600,
@@ -500,6 +501,11 @@ class _PeminjamanScreenState extends ConsumerState<PeminjamanScreen>
     BuildContext context,
     PeminjamanEntity peminjaman,
   ) {
+    final isPetugas =
+        ref.read(authNotifierProvider).user?.role.toLowerCase() == 'petugas';
+    final isActiveLoan = peminjaman.status.toLowerCase() != 'dikembalikan' &&
+        peminjaman.status.toLowerCase() != 'kembali' &&
+        peminjaman.tglKembali == null;
     final statusText = switch (peminjaman.status.toLowerCase()) {
       'dipinjam' => 'Borrowed',
       'kembali' || 'dikembalikan' => 'Returned',
@@ -511,13 +517,13 @@ class _PeminjamanScreenState extends ConsumerState<PeminjamanScreen>
       context: context,
       builder: (dialogContext) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: AppRadius.rMd),
-        title: Text('Loan #${peminjaman.id}'),
+        title: Text(peminjaman.kodePeminjaman),
         content: SingleChildScrollView(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              _buildDetailRow('Loan ID', '#${peminjaman.id}'),
+              _buildDetailRow('Loan ID', peminjaman.kodePeminjaman),
               _buildDetailRow('Borrower', peminjaman.userName),
               _buildDetailRow('Borrow Date', formatDate(peminjaman.tglPinjam)),
               _buildDetailRow('Due Date', formatDate(peminjaman.tglJatuhTempo)),
@@ -569,12 +575,29 @@ class _PeminjamanScreenState extends ConsumerState<PeminjamanScreen>
                   ),
                 ),
               ),
+              if (isActiveLoan && !isPetugas) ...[
+                const SizedBox(height: AppSpacing.md),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(AppSpacing.sm),
+                  decoration: BoxDecoration(
+                    color: AppColors.surfaceContainerLow,
+                    borderRadius: AppRadius.badge,
+                    border: Border.all(color: AppColors.outlineVariant),
+                  ),
+                  child: Text(
+                    'Please return this book at the library desk. Library staff will confirm check-in.',
+                    style: AppTypography.bodySm.copyWith(
+                      color: AppColors.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+              ],
             ],
           ),
         ),
         actions: [
-          if (peminjaman.status.toLowerCase() != 'dikembalikan' &&
-              peminjaman.status.toLowerCase() != 'kembali')
+          if (isActiveLoan && isPetugas)
             TextButton(
               onPressed: () {
                 showDialog(

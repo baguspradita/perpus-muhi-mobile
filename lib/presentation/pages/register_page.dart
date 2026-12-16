@@ -6,7 +6,6 @@ import 'package:go_router/go_router.dart';
 import '../../core/dependency_injection/injection_container.dart';
 import '../../core/routes/route_names.dart';
 import '../../core/theme/app_colors.dart';
-import '../../core/theme/app_effects.dart';
 import '../../core/theme/app_radius.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_typography.dart';
@@ -52,20 +51,14 @@ class _RegisterPageState extends ConsumerState<RegisterPage>
     super.initState();
     _animationController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 800),
+      duration: const Duration(milliseconds: 250),
     );
     _fadeAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
-      CurvedAnimation(
-        parent: _animationController,
-        curve: const Interval(0.0, 0.6, curve: Curves.easeOut),
-      ),
+      CurvedAnimation(parent: _animationController, curve: Curves.easeOut),
     );
     _slideAnimation =
-        Tween<Offset>(begin: const Offset(0, 30), end: Offset.zero).animate(
-          CurvedAnimation(
-            parent: _animationController,
-            curve: const Interval(0.2, 0.8, curve: Curves.easeOutCubic),
-          ),
+        Tween<Offset>(begin: Offset.zero, end: Offset.zero).animate(
+          _animationController,
         );
     _animationController.forward();
     _loadJurusan();
@@ -144,196 +137,158 @@ class _RegisterPageState extends ConsumerState<RegisterPage>
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(
-        child: Stack(
-          children: [
-            // Ambient gradient backdrop
-            Positioned.fill(
-              child: IgnorePointer(
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: AppGradients.heroCenterRadial(
-                      primaryColor: AppColors.primary.withValues(alpha: 0.03),
-                      accentColor: AppColors.accent.withValues(alpha: 0.03),
-                      radius: 0.9,
-                    ),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            return SingleChildScrollView(
+              physics: const ClampingScrollPhysics(),
+              child: ConstrainedBox(
+                constraints: BoxConstraints(minHeight: constraints.maxHeight),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.lg,
+                    vertical: AppSpacing.md,
                   ),
-                ),
-              ),
-            ),
-            LayoutBuilder(
-              builder: (context, constraints) {
-                return SingleChildScrollView(
-                  physics: const BouncingScrollPhysics(),
-                  child: ConstrainedBox(
-                    constraints: BoxConstraints(minHeight: constraints.maxHeight),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AppSpacing.xl,
-                        vertical: AppSpacing.xl,
-                      ),
-                      child: FadeTransition(
-                        opacity: _fadeAnimation,
-                        child: SlideTransition(
-                          position: _slideAnimation,
-                          child: Center(
-                            child: ConstrainedBox(
-                              constraints: const BoxConstraints(maxWidth: 480),
-                              child: Form(
-                                key: _formKey,
-                                child: Column(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                                  children: [
-                                    _buildBackButton(context),
-                                    const SizedBox(height: AppSpacing.md),
-                                    _buildHeader(),
-                                    const SizedBox(height: AppSpacing.xxl),
-                                    _buildRoleSelector(),
-                                    const SizedBox(height: AppSpacing.xl),
-                                    _buildFormFields(),
-                                    if (authState.errorMessage.isNotEmpty) ...[
-                                      const SizedBox(height: AppSpacing.lg),
-                                      _buildErrorMessage(authState.errorMessage),
-                                    ],
-                                    const SizedBox(height: AppSpacing.xxl),
-                                    AppButton(
-                                      label: 'Create Account',
-                                      isExpanded: true,
-                                      isLoading: authState.isLoading,
-                                      height: AppSpacing.buttonMinHeight,
-                                      icon: Icons.person_add_alt_1_rounded,
-                                      onPressed: _register,
-                                    ),
-                                    const SizedBox(height: AppSpacing.xl),
-                                    _buildFooter(),
-                                  ],
+                  child: FadeTransition(
+                    opacity: _fadeAnimation,
+                    child: SlideTransition(
+                      position: _slideAnimation,
+                      child: Center(
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 480),
+                          child: Form(
+                            key: _formKey,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                _buildTopBar(context),
+                                const SizedBox(height: AppSpacing.lg),
+                                _buildHeader(),
+                                const SizedBox(height: AppSpacing.lg),
+                                _buildRoleSelector(),
+                                const SizedBox(height: AppSpacing.lg),
+                                _buildFormFields(),
+                                if (authState.errorMessage.isNotEmpty) ...[
+                                  const SizedBox(height: AppSpacing.lg),
+                                  _buildErrorMessage(authState.errorMessage),
+                                ],
+                                const SizedBox(height: AppSpacing.xl),
+                                AppButton(
+                                  label: 'Create Account',
+                                  isExpanded: true,
+                                  isLoading: authState.isLoading,
+                                  height: AppSpacing.buttonMinHeight,
+                                  onPressed: _register,
                                 ),
-                              ),
+                                const SizedBox(height: AppSpacing.lg),
+                                _buildFooter(),
+                              ],
                             ),
                           ),
                         ),
                       ),
                     ),
                   ),
-                );
-              },
-            ),
-          ],
+                ),
+              ),
+            );
+          },
         ),
       ),
     );
   }
 
-  Widget _buildBackButton(BuildContext context) {
-    return Align(
-      alignment: Alignment.centerLeft,
-      child: SizedBox(
-        width: 44,
-        height: 44,
-        child: IconButton(
-          onPressed: () {
-            if (context.canPop()) {
-              context.pop();
-            } else {
-              context.go(RouteNames.login);
-            }
-          },
-          tooltip: 'Back to Sign In',
-          padding: EdgeInsets.zero,
-          constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
-          style: IconButton.styleFrom(
-            backgroundColor: AppColors.surfaceContainerLowest,
-            foregroundColor: AppColors.onSurface,
-            side: const BorderSide(color: AppColors.outlineVariant),
-            shape: RoundedRectangleBorder(borderRadius: AppRadius.rMd),
+  Widget _buildTopBar(BuildContext context) {
+    return Row(
+      children: [
+        SizedBox(
+          width: 44,
+          height: 44,
+          child: IconButton(
+            onPressed: () {
+              if (context.canPop()) {
+                context.pop();
+              } else {
+                context.go(RouteNames.login);
+              }
+            },
+            tooltip: 'Back to Sign In',
+            padding: EdgeInsets.zero,
+            constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+            style: IconButton.styleFrom(
+              backgroundColor: AppColors.surfaceContainerLowest,
+              foregroundColor: AppColors.onSurface,
+              side: const BorderSide(color: AppColors.outlineVariant),
+              shape: RoundedRectangleBorder(borderRadius: AppRadius.rMd),
+            ),
+            icon: const Icon(Icons.arrow_back_rounded, size: 20),
           ),
-          icon: const Icon(Icons.arrow_back_rounded, size: 20),
         ),
-      ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Text(
+            'Create Member Account',
+            style: AppTypography.titleLg.copyWith(
+              fontWeight: FontWeight.w600,
+              color: AppColors.onSurface,
+            ),
+          ),
+        ),
+      ],
     );
   }
 
   Widget _buildHeader() {
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // Logo asset in rounded card
-        Container(
-          width: 100,
-          height: 100,
-          padding: const EdgeInsets.all(AppSpacing.md),
-          decoration: BoxDecoration(
-            color: AppColors.surfaceContainerLowest,
-            borderRadius: AppRadius.rXl,
-            border: Border.all(color: AppColors.outlineVariant),
-            boxShadow: AppGradients.elevation2,
-          ),
-          child: Image.asset(
-            'assets/images/logo-muhi.png',
-            fit: BoxFit.contain,
-          ),
-        ),
-        const SizedBox(height: AppSpacing.lg),
         Text(
-          'Create Account',
-          style: AppTypography.headlineLg.copyWith(
+          'Join Muhi Library',
+          style: AppTypography.headlineMd.copyWith(
             fontWeight: FontWeight.w700,
             letterSpacing: -0.3,
             color: AppColors.onSurface,
           ),
-          textAlign: TextAlign.center,
         ),
-        const SizedBox(height: AppSpacing.sm),
+        const SizedBox(height: 6),
         Text(
-          'Join Muhi Library to access our rich collection of books',
-          style: AppTypography.bodyLg.copyWith(
+          'Register with your student or teacher details.',
+          style: AppTypography.bodyMd.copyWith(
             color: AppColors.onSurfaceVariant,
-            height: 1.6,
           ),
-          textAlign: TextAlign.center,
         ),
       ],
     );
   }
 
   Widget _buildRoleSelector() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          'I am a',
-          style: AppTypography.label.copyWith(color: AppColors.onSurfaceVariant),
-        ),
-        const SizedBox(height: AppSpacing.sm),
-        Container(
-          padding: const EdgeInsets.all(4),
-          decoration: BoxDecoration(
-            color: AppColors.surfaceContainerLowest,
-            borderRadius: AppRadius.rMd,
-            border: Border.all(color: AppColors.outlineVariant),
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceContainerLow,
+        borderRadius: AppRadius.rMd,
+        border: Border.all(color: AppColors.outlineVariant),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: _RoleChip(
+              label: 'Student',
+              icon: Icons.school_rounded,
+              isSelected: _selectedRole == 'siswa',
+              onTap: () => setState(() => _selectedRole = 'siswa'),
+            ),
           ),
-          child: Row(
-            children: [
-              Expanded(
-                child: _RoleChip(
-                  label: 'Student',
-                  icon: Icons.school_rounded,
-                  isSelected: _selectedRole == 'siswa',
-                  onTap: () => setState(() => _selectedRole = 'siswa'),
-                ),
-              ),
-              const SizedBox(width: AppSpacing.sm),
-              Expanded(
-                child: _RoleChip(
-                  label: 'Teacher',
-                  icon: Icons.person,
-                  isSelected: _selectedRole == 'guru',
-                  onTap: () => setState(() => _selectedRole = 'guru'),
-                ),
-              ),
-            ],
+          const SizedBox(width: 6),
+          Expanded(
+            child: _RoleChip(
+              label: 'Teacher',
+              icon: Icons.person,
+              isSelected: _selectedRole == 'guru',
+              onTap: () => setState(() => _selectedRole = 'guru'),
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 
@@ -732,16 +687,7 @@ class _RoleChip extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
             decoration: BoxDecoration(
               color: isSelected ? AppColors.primary : Colors.transparent,
-              borderRadius: AppRadius.rMd,
-              boxShadow: isSelected
-                  ? [
-                      BoxShadow(
-                        color: AppColors.primary.withValues(alpha: 0.25),
-                        blurRadius: 8,
-                        offset: const Offset(0, 2),
-                      ),
-                    ]
-                  : null,
+              borderRadius: AppRadius.rSm,
             ),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,

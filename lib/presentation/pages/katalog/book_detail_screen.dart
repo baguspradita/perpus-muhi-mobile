@@ -8,6 +8,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_radius.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
+import '../../../core/utils/category_label_utils.dart';
 import '../../../core/utils/date_utils.dart';
 import '../../../domain/entities/buku_entity.dart';
 import '../../providers/auth_provider.dart';
@@ -249,9 +250,10 @@ class _BookDetailScreenState extends ConsumerState<BookDetailScreen> {
   }
 
   Widget _buildCategoryLabel(BukuEntity book) {
-    final category = (book.namaKategori != null && book.namaKategori!.trim().isNotEmpty)
-        ? book.namaKategori!.trim().toUpperCase()
-        : 'GENERAL COLLECTION';
+    final category = CategoryLabelUtils.toEnglishLabel(
+      book.namaKategori,
+      fallback: 'GENERAL COLLECTION',
+    ).toUpperCase();
     return Text(
       category,
       style: AppTypography.labelMd.copyWith(

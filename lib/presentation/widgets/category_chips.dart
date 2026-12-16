@@ -4,6 +4,7 @@ import '../../core/theme/app_motion.dart';
 import '../../core/theme/app_radius.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_typography.dart';
+import '../../core/utils/category_label_utils.dart';
 
 class CategoryChip extends StatefulWidget {
   final String label;
@@ -131,11 +132,13 @@ class CategoryItem {
 
   static List<CategoryItem> fromApiData(List<dynamic> apiList) {
     return apiList.map((item) {
-      final nama =
+      final rawName =
           item['nama_kategori'] as String? ??
-          item['nama_subjek'] as String? ??
-          'Other';
-      return CategoryItem(id: item['id'] as int?, label: nama);
+          item['nama_subjek'] as String?;
+      return CategoryItem(
+        id: item['id'] as int?,
+        label: CategoryLabelUtils.toEnglishLabel(rawName),
+      );
     }).toList();
   }
 }

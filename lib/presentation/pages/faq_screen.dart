@@ -62,7 +62,7 @@ class FaqScreen extends StatelessWidget {
           ),
           _buildExpandableTile(
             'How do I return a book?',
-            'Go to the Loans menu, select the book you want to return, then tap "Return". Hand the book over to library staff.',
+            'Bring the book directly to the library desk before the due date. Library staff will record the return in the system.',
           ),
 
           const SizedBox(height: AppSpacing.lg),

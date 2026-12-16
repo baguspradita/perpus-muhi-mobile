@@ -607,7 +607,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 ),
                 _buildFAQItem(
                   'How do I return a book?',
-                  'Open the Loans menu, choose the book to return, then tap the Return Book button.',
+                  'Bring the borrowed book to the library desk before the due date. Library staff will process the return and update your loan status.',
                 ),
                 _buildFAQItem(
                   'Are there overdue fines?',

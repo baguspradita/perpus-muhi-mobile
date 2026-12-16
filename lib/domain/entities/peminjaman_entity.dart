@@ -1,7 +1,10 @@
 import 'package:equatable/equatable.dart';
 
+import '../../core/utils/category_label_utils.dart';
+
 class PeminjamanEntity extends Equatable {
   final int id;
+  final String? _kodePeminjaman;
   final int userId;
   final String userName;
   final String? userRole;
@@ -14,6 +17,7 @@ class PeminjamanEntity extends Equatable {
 
   const PeminjamanEntity({
     required this.id,
+    String? kodePeminjaman,
     required this.userId,
     required this.userName,
     this.userRole,
@@ -23,7 +27,38 @@ class PeminjamanEntity extends Equatable {
     required this.status,
     this.denda,
     this.details = const [],
-  });
+  }) : _kodePeminjaman = kodePeminjaman;
+
+  String get kodePeminjaman =>
+      (_kodePeminjaman != null && _kodePeminjaman.isNotEmpty)
+          ? _kodePeminjaman
+          : formatKodePeminjaman(
+              id,
+              tglPinjam,
+              kategori: details.isNotEmpty ? details.first.kategori : null,
+            );
+
+  /// Formats a readable loan code using the first book's category (e.g. FICTION-2026-0001).
+  static String formatKodePeminjaman(
+    int id,
+    String tglPinjam, {
+    String? kategori,
+  }) {
+    final parsed = DateTime.tryParse(tglPinjam);
+    final year = parsed?.year ?? DateTime.now().year;
+    final prefix = _formatCategoryPrefix(kategori);
+    return '$prefix-$year-${id.toString().padLeft(4, '0')}';
+  }
+
+  static String _formatCategoryPrefix(String? kategori) {
+    final trimmed = kategori?.trim() ?? '';
+    if (trimmed.isEmpty) return 'PJM';
+    final normalized = CategoryLabelUtils.toEnglishLabel(trimmed).toUpperCase();
+    final cleaned = normalized
+        .replaceAll(RegExp(r'[^A-Z0-9-]+'), '-')
+        .replaceAll(RegExp(r'^-+|-+$'), '');
+    return cleaned.isNotEmpty ? cleaned : 'PJM';
+  }
 
   static int _parseInt(dynamic value) {
     if (value == null) return 0;
@@ -46,12 +81,18 @@ class PeminjamanEntity extends Equatable {
     final detailsList = json['details'] as List? ?? json['detail_peminjaman'] as List? ?? [];
     final user = json['user'] as Map<String, dynamic>?;
     final pengembalian = json['pengembalian'] as Map<String, dynamic>?;
+    final id = _parseInt(json['id']);
+    final tglPinjam = json['tgl_pinjam'] as String? ?? '';
+    final rawKode = json['kode_peminjaman']?.toString().trim();
     return PeminjamanEntity(
-      id: _parseInt(json['id']),
+      id: id,
+      kodePeminjaman: (rawKode != null && rawKode.isNotEmpty)
+          ? rawKode
+          : formatKodePeminjaman(id, tglPinjam),
       userId: _parseInt(user?['id'] ?? json['user_id']),
       userName: user?['nama'] as String? ?? json['user_name'] as String? ?? json['nama'] as String? ?? '',
       userRole: user?['role'] as String? ?? json['user_role'] as String?,
-      tglPinjam: json['tgl_pinjam'] as String? ?? '',
+      tglPinjam: tglPinjam,
       tglJatuhTempo: json['tgl_jatuh_tempo'] as String? ?? '',
       tglKembali: pengembalian?['tgl_kembali'] as String? ?? json['tgl_kembali'] as String?,
       status: json['status'] as String? ?? '',
@@ -61,7 +102,7 @@ class PeminjamanEntity extends Equatable {
   }
 
   @override
-  List<Object?> get props => [id, userId, userName, tglPinjam, status];
+  List<Object?> get props => [id, kodePeminjaman, userId, userName, tglPinjam, status];
 
   static const int _dendaPerHari = 1000;
 
@@ -104,6 +145,7 @@ class DetailPeminjamanEntity extends Equatable {
   final String? idEksamplar;
   final String? coverUrl;
   final String? penulis;
+  final String? kategori;
 
   const DetailPeminjamanEntity({
     required this.id,
@@ -113,10 +155,15 @@ class DetailPeminjamanEntity extends Equatable {
     this.idEksamplar,
     this.coverUrl,
     this.penulis,
+    this.kategori,
   });
 
   factory DetailPeminjamanEntity.fromJson(Map<String, dynamic> json) {
     final buku = json['buku'] as Map<String, dynamic>?;
+    final rawKategori = buku?['kategori'];
+    final kategoriName = rawKategori is Map<String, dynamic>
+        ? rawKategori['nama_kategori']?.toString()
+        : rawKategori?.toString();
     return DetailPeminjamanEntity(
       id: json['id'] as int? ?? 0,
       bukuId: json['buku_id'] as int? ?? 0,
@@ -125,9 +172,10 @@ class DetailPeminjamanEntity extends Equatable {
       idEksamplar: json['id_eksamplar'] as String?,
       coverUrl: buku?['cover_url'] as String? ?? buku?['gambar'] as String? ?? buku?['cover'] as String?,
       penulis: buku?['nama_penulis'] as String? ?? buku?['penulis'] as String? ?? '',
+      kategori: kategoriName,
     );
   }
 
   @override
-  List<Object?> get props => [id, bukuId, judulBuku, jumlah, coverUrl, penulis];
+  List<Object?> get props => [id, bukuId, judulBuku, jumlah, coverUrl, penulis, kategori];
 }

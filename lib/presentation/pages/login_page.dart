@@ -4,7 +4,6 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/routes/route_names.dart';
 import '../../core/theme/app_colors.dart';
-import '../../core/theme/app_effects.dart';
 import '../../core/theme/app_radius.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_typography.dart';
@@ -35,22 +34,16 @@ class _LoginPageState extends ConsumerState<LoginPage>
     super.initState();
     _animationController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 800),
+      duration: const Duration(milliseconds: 250),
     );
 
     _fadeAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
-      CurvedAnimation(
-        parent: _animationController,
-        curve: const Interval(0.0, 0.6, curve: Curves.easeOut),
-      ),
+      CurvedAnimation(parent: _animationController, curve: Curves.easeOut),
     );
 
     _slideAnimation =
-        Tween<Offset>(begin: const Offset(0, 30), end: Offset.zero).animate(
-          CurvedAnimation(
-            parent: _animationController,
-            curve: const Interval(0.2, 0.8, curve: Curves.easeOutCubic),
-          ),
+        Tween<Offset>(begin: Offset.zero, end: Offset.zero).animate(
+          _animationController,
         );
 
     _animationController.forward();
@@ -87,64 +80,52 @@ class _LoginPageState extends ConsumerState<LoginPage>
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(
-        child: Stack(
-          children: [
-            // Ambient gradient backdrop
-            Positioned.fill(
-              child: IgnorePointer(
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: AppGradients.heroCenterRadial(
-                      primaryColor: AppColors.primary.withValues(alpha: 0.03),
-                      accentColor: AppColors.accent.withValues(alpha: 0.03),
-                      radius: 0.9,
-                    ),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            return SingleChildScrollView(
+              physics: const ClampingScrollPhysics(),
+              child: ConstrainedBox(
+                constraints: BoxConstraints(minHeight: constraints.maxHeight),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.lg,
+                    vertical: AppSpacing.xl,
                   ),
-                ),
-              ),
-            ),
-            LayoutBuilder(
-              builder: (context, constraints) {
-                return SingleChildScrollView(
-                  physics: const ClampingScrollPhysics(),
-                  child: ConstrainedBox(
-                    constraints: BoxConstraints(minHeight: constraints.maxHeight),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AppSpacing.xl,
-                        vertical: AppSpacing.xl,
-                      ),
-                      child: FadeTransition(
-                        opacity: _fadeAnimation,
-                        child: SlideTransition(
-                          position: _slideAnimation,
-                          child: Center(
-                            child: ConstrainedBox(
-                              constraints: const BoxConstraints(maxWidth: 400),
-                              child: Form(
-                                key: _formKey,
-                                child: Column(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  child: FadeTransition(
+                    opacity: _fadeAnimation,
+                    child: SlideTransition(
+                      position: _slideAnimation,
+                      child: Center(
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 400),
+                          child: Form(
+                            key: _formKey,
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
                                   children: [
                                     _buildHeader(),
-                                    const SizedBox(height: AppSpacing.xxxl),
+                                    const SizedBox(height: AppSpacing.xl),
                                     _buildForm(authState),
-                                    const SizedBox(height: AppSpacing.xxl),
-                                    _buildFooter(),
                                   ],
                                 ),
-                              ),
+                                const SizedBox(height: AppSpacing.xxl),
+                                _buildFooter(),
+                              ],
                             ),
                           ),
                         ),
                       ),
                     ),
                   ),
-                );
-              },
-            ),
-          ],
+                ),
+              ),
+            );
+          },
         ),
       ),
     );
@@ -152,54 +133,74 @@ class _LoginPageState extends ConsumerState<LoginPage>
 
   Widget _buildHeader() {
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // Logo asset in rounded card
-        Container(
-          width: 108,
-          height: 108,
-          padding: const EdgeInsets.all(AppSpacing.md),
-          decoration: BoxDecoration(
-            color: AppColors.surfaceContainerLowest,
-            borderRadius: AppRadius.rXl,
-            border: Border.all(color: AppColors.outlineVariant),
-            boxShadow: AppGradients.elevation2,
-          ),
-          child: Image.asset(
-            'assets/images/logo-muhi.png',
-            fit: BoxFit.contain,
-          ),
+        Row(
+          children: [
+            Container(
+              width: 48,
+              height: 48,
+              padding: const EdgeInsets.all(6),
+              decoration: BoxDecoration(
+                color: AppColors.surfaceContainerLowest,
+                borderRadius: AppRadius.rMd,
+                border: Border.all(color: AppColors.outlineVariant),
+              ),
+              child: Image.asset(
+                'assets/images/logo-muhi.png',
+                fit: BoxFit.contain,
+                semanticLabel: 'Muhi Library Logo',
+              ),
+            ),
+            const SizedBox(width: 12),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Muhi Library',
+                  style: AppTypography.titleLg.copyWith(
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.onSurface,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  'SMA Muhammadiyah 1',
+                  style: AppTypography.bodySm.copyWith(
+                    color: AppColors.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+          ],
         ),
-        const SizedBox(height: AppSpacing.lg),
+        const SizedBox(height: AppSpacing.xl),
         Text(
-          'Muhi Library',
+          'Sign in to your account',
           style: AppTypography.headlineLg.copyWith(
             fontWeight: FontWeight.w700,
             letterSpacing: -0.3,
             color: AppColors.onSurface,
           ),
-          textAlign: TextAlign.center,
         ),
         const SizedBox(height: AppSpacing.xs),
         Text(
-          'Sign in to your account',
-          style: AppTypography.bodyLg.copyWith(
+          'Access book catalog, active loans, and your member profile.',
+          style: AppTypography.bodyMd.copyWith(
             color: AppColors.onSurfaceVariant,
-            height: 1.5,
+            height: 1.45,
           ),
-          textAlign: TextAlign.center,
         ),
       ],
     );
   }
 
   InputDecoration _buildInputDecoration({
-    required String labelText,
     required String hintText,
     required Widget prefixIcon,
     Widget? suffixIcon,
   }) {
     return InputDecoration(
-      labelText: labelText,
       hintText: hintText,
       prefixIcon: prefixIcon,
       suffixIcon: suffixIcon,
@@ -255,6 +256,11 @@ class _LoginPageState extends ConsumerState<LoginPage>
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        Text(
+          'Email Address',
+          style: AppTypography.labelMd.copyWith(color: AppColors.onSurface),
+        ),
+        const SizedBox(height: AppSpacing.xs),
         TextFormField(
           controller: _emailController,
           keyboardType: TextInputType.emailAddress,
@@ -262,14 +268,18 @@ class _LoginPageState extends ConsumerState<LoginPage>
           autofillHints: const [AutofillHints.email],
           style: AppTypography.bodyMd.copyWith(color: AppColors.onSurface),
           decoration: _buildInputDecoration(
-            labelText: 'Email',
-            hintText: 'name@email.com',
-            prefixIcon: const Icon(Icons.email_outlined, size: 20),
+            hintText: 'student@muhi.sch.id',
+            prefixIcon: const Icon(Icons.email_outlined, size: 18),
           ),
           validator: Validators.email,
           onTapOutside: (_) => FocusScope.of(context).unfocus(),
         ),
         const SizedBox(height: AppSpacing.md),
+        Text(
+          'Password',
+          style: AppTypography.labelMd.copyWith(color: AppColors.onSurface),
+        ),
+        const SizedBox(height: AppSpacing.xs),
         TextFormField(
           controller: _passwordController,
           obscureText: _isPasswordHidden,
@@ -278,9 +288,8 @@ class _LoginPageState extends ConsumerState<LoginPage>
           style: AppTypography.bodyMd.copyWith(color: AppColors.onSurface),
           onFieldSubmitted: authState.isLoading ? null : (_) => _login(),
           decoration: _buildInputDecoration(
-            labelText: 'Password',
             hintText: 'Enter your password',
-            prefixIcon: const Icon(Icons.lock_outline_rounded, size: 20),
+            prefixIcon: const Icon(Icons.lock_outline_rounded, size: 18),
             suffixIcon: IconButton(
               constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
               tooltip: _isPasswordHidden ? 'Show password' : 'Hide password',
@@ -288,7 +297,7 @@ class _LoginPageState extends ConsumerState<LoginPage>
                 _isPasswordHidden
                     ? Icons.visibility_rounded
                     : Icons.visibility_off_rounded,
-                size: 20,
+                size: 18,
               ),
               onPressed: () {
                 setState(() => _isPasswordHidden = !_isPasswordHidden);
@@ -370,9 +379,9 @@ class _LoginPageState extends ConsumerState<LoginPage>
             minimumSize: const Size(44, 44),
           ),
           child: Text(
-            'Register Now',
+            'Register',
             style: AppTypography.bodyMedium.copyWith(
-              color: AppColors.accentText,
+              color: AppColors.primary,
               fontWeight: FontWeight.w700,
             ),
           ),
