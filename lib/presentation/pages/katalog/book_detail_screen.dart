@@ -19,6 +19,7 @@ import '../../providers/related_books_provider.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/book_card.dart';
 import '../../widgets/book_cover_thumbnail.dart';
+import '../../widgets/loading_shimmer.dart';
 import '../../widgets/section_header.dart';
 
 class BookDetailScreen extends ConsumerStatefulWidget {
@@ -62,15 +63,165 @@ class _BookDetailScreenState extends ConsumerState<BookDetailScreen> {
   BukuEntity get currentBook =>
       _getCurrentBook(ref.read(bookDetailProvider(_bookId))) ?? widget.book!;
 
+  PreferredSizeWidget _buildDetailAppBar(BuildContext context) {
+    return AppBar(
+      backgroundColor: AppColors.background,
+      elevation: 0,
+      scrolledUnderElevation: 0,
+      surfaceTintColor: Colors.transparent,
+      leadingWidth: 68,
+      leading: Center(
+        child: _BackButton(
+          onPressed: () {
+            if (context.canPop()) {
+              context.pop();
+            } else {
+              context.go(RouteNames.katalog);
+            }
+          },
+        ),
+      ),
+      title: const Text('Book Detail'),
+      centerTitle: true,
+    );
+  }
+
+  Widget _buildDetailSkeleton() {
+    return SingleChildScrollView(
+      physics: const NeverScrollableScrollPhysics(),
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.md,
+        AppSpacing.sm,
+        AppSpacing.md,
+        AppSpacing.xl,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Center(
+            child: LoadingShimmer(
+              width: 170,
+              height: 230,
+              borderRadius: AppRadius.lg,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          const LoadingShimmer(
+            width: 110,
+            height: 24,
+            borderRadius: AppRadius.sm,
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          const LoadingShimmer(
+            width: double.infinity,
+            height: 28,
+            borderRadius: AppRadius.sm,
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          const LoadingShimmer(
+            width: 180,
+            height: 18,
+            borderRadius: AppRadius.sm,
+          ),
+          const SizedBox(height: AppSpacing.md),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(AppSpacing.md),
+            decoration: BoxDecoration(
+              color: AppColors.surfaceContainerLowest,
+              borderRadius: AppRadius.card,
+              border: Border.all(color: AppColors.outlineVariant),
+            ),
+            child: const Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                LoadingShimmer(width: 130, height: 16, borderRadius: AppRadius.sm),
+                SizedBox(height: AppSpacing.sm),
+                LoadingShimmer(
+                  width: double.infinity,
+                  height: 14,
+                  borderRadius: AppRadius.sm,
+                ),
+                SizedBox(height: AppSpacing.xs),
+                LoadingShimmer(
+                  width: double.infinity,
+                  height: 14,
+                  borderRadius: AppRadius.sm,
+                ),
+                SizedBox(height: AppSpacing.xs),
+                LoadingShimmer(width: 220, height: 14, borderRadius: AppRadius.sm),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final detail = ref.watch(bookDetailProvider(_bookId));
     final book = _getCurrentBook(detail);
 
     if (book == null) {
-      return const Scaffold(
+      return Scaffold(
         backgroundColor: AppColors.background,
-        body: Center(child: CircularProgressIndicator()),
+        appBar: _buildDetailAppBar(context),
+        body: (!detail.isLoading && detail.errorMessage.isNotEmpty)
+            ? Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(AppSpacing.lg),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(
+                        Icons.error_outline_rounded,
+                        size: 40,
+                        color: AppColors.error,
+                      ),
+                      const SizedBox(height: AppSpacing.sm),
+                      Text(
+                        detail.errorMessage,
+                        textAlign: TextAlign.center,
+                        style: AppTypography.bodyMedium
+                            .copyWith(color: AppColors.textSecondary),
+                      ),
+                      const SizedBox(height: AppSpacing.md),
+                      AppButton(
+                        label: 'Retry',
+                        icon: Icons.refresh_rounded,
+                        onPressed: () => ref
+                            .read(bookDetailProvider(_bookId).notifier)
+                            .loadBuku(_bookId),
+                      ),
+                    ],
+                  ),
+                ),
+              )
+            : _buildDetailSkeleton(),
+        bottomNavigationBar: detail.isLoading
+            ? Container(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.md,
+                  AppSpacing.sm,
+                  AppSpacing.md,
+                  AppSpacing.md,
+                ),
+                decoration: const BoxDecoration(
+                  color: AppColors.surfaceContainerLowest,
+                  border: Border(
+                    top: BorderSide(color: AppColors.outlineVariant),
+                  ),
+                ),
+                child: const SafeArea(
+                  top: false,
+                  child: LoadingShimmer(
+                    width: double.infinity,
+                    height: 48,
+                  ),
+                ),
+              )
+            : null,
       );
     }
 
@@ -80,26 +231,7 @@ class _BookDetailScreenState extends ConsumerState<BookDetailScreen> {
 
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: AppBar(
-        backgroundColor: AppColors.background,
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        surfaceTintColor: Colors.transparent,
-        leadingWidth: 68,
-        leading: Center(
-          child: _BackButton(
-            onPressed: () {
-              if (context.canPop()) {
-                context.pop();
-              } else {
-                context.go(RouteNames.katalog);
-              }
-            },
-          ),
-        ),
-        title: const Text('Book Detail'),
-        centerTitle: true,
-      ),
+      appBar: _buildDetailAppBar(context),
       body: CustomScrollView(
         slivers: [
           SliverToBoxAdapter(
@@ -591,28 +723,25 @@ class _BookDetailScreenState extends ConsumerState<BookDetailScreen> {
         border: Border.all(color: AppColors.outlineVariant),
       ),
       padding: const EdgeInsets.all(10),
-      child: Column(
+      child: const Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Expanded(
-            child: Container(
-              decoration: BoxDecoration(
-                color: AppColors.surfaceContainerLow,
-                borderRadius: AppRadius.rMd,
-              ),
+            child: LoadingShimmer(
+              width: double.infinity,
             ),
           ),
-          const SizedBox(height: 10),
-          Container(
-            height: 14,
+          SizedBox(height: 10),
+          LoadingShimmer(
             width: double.infinity,
-            color: AppColors.surfaceContainer,
+            height: 14,
+            borderRadius: AppRadius.sm,
           ),
-          const SizedBox(height: 6),
-          Container(
-            height: 12,
+          SizedBox(height: 6),
+          LoadingShimmer(
             width: 80,
-            color: AppColors.surfaceContainer,
+            height: 12,
+            borderRadius: AppRadius.sm,
           ),
         ],
       ),

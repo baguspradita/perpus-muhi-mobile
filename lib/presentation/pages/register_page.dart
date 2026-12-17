@@ -12,6 +12,7 @@ import '../../core/theme/app_typography.dart';
 import '../../core/utils/validators.dart';
 import '../providers/auth_provider.dart';
 import '../widgets/app_button.dart';
+import '../widgets/loading_shimmer.dart';
 
 class RegisterPage extends ConsumerStatefulWidget {
   const RegisterPage({super.key});
@@ -497,11 +498,9 @@ class _RegisterPageState extends ConsumerState<RegisterPage>
           ),
           const SizedBox(height: AppSpacing.md),
           if (_isLoadingJurusan)
-            const Center(
-              child: Padding(
-                padding: EdgeInsets.all(AppSpacing.lg),
-                child: CircularProgressIndicator(color: AppColors.primary),
-              ),
+            const LoadingShimmer(
+              width: double.infinity,
+              height: 56,
             )
           else if (_jurusanList.isEmpty)
             TextFormField(
