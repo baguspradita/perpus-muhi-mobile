@@ -166,6 +166,10 @@ class _FakeBukuRepository implements BukuRepository {
   @override
   Future<Either<Failure, List<BukuEntity>>> getRelatedBooks(int id) =>
       throw UnimplementedError();
+
+  @override
+  Future<Either<Failure, List<BukuEntity>>> getAssociatedBooks(int id) =>
+      throw UnimplementedError();
 }
 
 ResponseBody _jsonResponse(Map<String, dynamic> body, int statusCode) {

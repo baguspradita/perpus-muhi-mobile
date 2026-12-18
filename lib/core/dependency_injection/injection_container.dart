@@ -133,6 +133,9 @@ Future<void> initDependencies() async {
   sl.registerLazySingleton<GetRelatedBooksUseCase>(
     () => GetRelatedBooksUseCase(sl<BukuRepository>()),
   );
+  sl.registerLazySingleton<GetAssociatedBooksUseCase>(
+    () => GetAssociatedBooksUseCase(sl<BukuRepository>()),
+  );
   sl.registerLazySingleton<GetPeminjamanListUseCase>(
     () => GetPeminjamanListUseCase(sl<PeminjamanRepository>()),
   );

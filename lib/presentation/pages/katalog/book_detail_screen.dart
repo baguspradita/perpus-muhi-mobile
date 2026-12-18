@@ -11,6 +11,7 @@ import '../../../core/theme/app_typography.dart';
 import '../../../core/utils/category_label_utils.dart';
 import '../../../core/utils/date_utils.dart';
 import '../../../domain/entities/buku_entity.dart';
+import '../../providers/associated_books_provider.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/book_detail_provider.dart';
 import '../../providers/dashboard_provider.dart';
@@ -228,6 +229,7 @@ class _BookDetailScreenState extends ConsumerState<BookDetailScreen> {
     final isAvailable =
         (book.stokTersedia ?? book.jumlah) > 0 && book.status == 'aktif';
     final relatedState = ref.watch(relatedBooksProvider(_bookId));
+    final associatedState = ref.watch(associatedBooksProvider(_bookId));
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -258,6 +260,7 @@ class _BookDetailScreenState extends ConsumerState<BookDetailScreen> {
                   _buildPublicationAndCopyInfo(book),
                   const SizedBox(height: AppSpacing.xl),
                   _buildRelatedSection(context, book, relatedState),
+                  _buildAssociatedSection(context, book, associatedState),
                 ],
               ),
             ),
@@ -673,37 +676,110 @@ class _BookDetailScreenState extends ConsumerState<BookDetailScreen> {
       return const SizedBox.shrink();
     }
 
+    return _buildRecommendationShelf(
+      context: context,
+      title: 'Related Books',
+      books: books,
+      listHeight: relatedListHeight,
+      heroPrefix: 'related_book_cover_${activeBook.id}',
+      badgeBuilder: (book) => book.matchPercentage,
+    );
+  }
+
+  Widget _buildAssociatedSection(
+    BuildContext context,
+    BukuEntity activeBook,
+    AssociatedBooksState associatedState,
+  ) {
+    final textScale = MediaQuery.textScalerOf(context).scale(1.0).clamp(1.0, 1.8);
+    final listHeight = 232.0 + (textScale - 1.0) * 68.0;
+
+    if (associatedState.isLoading) {
+      return Padding(
+        padding: const EdgeInsets.only(top: AppSpacing.xl),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SectionHeader(
+              title: 'Frequently Borrowed Together',
+              actionLabel: 'See all',
+              onAction: () => context.go(RouteNames.katalog),
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            SizedBox(
+              height: listHeight,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                itemCount: 4,
+                separatorBuilder: (_, __) => const SizedBox(width: AppSpacing.md),
+                itemBuilder: (_, __) => SizedBox(
+                  width: 152,
+                  child: _buildRelatedSkeleton(),
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    if (associatedState.errorMessage.isNotEmpty ||
+        associatedState.books.isEmpty) {
+      return const SizedBox.shrink();
+    }
+
+    return Padding(
+      padding: const EdgeInsets.only(top: AppSpacing.xl),
+      child: _buildRecommendationShelf(
+        context: context,
+        title: 'Frequently Borrowed Together',
+        books: associatedState.books,
+        listHeight: listHeight,
+        heroPrefix: 'assoc_book_cover_${activeBook.id}',
+        badgeBuilder: (book) => book.confidencePct,
+      ),
+    );
+  }
+
+  Widget _buildRecommendationShelf({
+    required BuildContext context,
+    required String title,
+    required List<BukuEntity> books,
+    required double listHeight,
+    required String heroPrefix,
+    required String? Function(BukuEntity book) badgeBuilder,
+  }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         SectionHeader(
-          title: 'Related Books',
+          title: title,
           actionLabel: 'See all',
           onAction: () => context.go(RouteNames.katalog),
         ),
         const SizedBox(height: AppSpacing.sm),
         SizedBox(
-          height: relatedListHeight,
+          height: listHeight,
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
             itemCount: books.length,
             separatorBuilder: (_, __) => const SizedBox(width: AppSpacing.md),
             itemBuilder: (context, index) {
-              final relatedBook = books[index];
+              final recBook = books[index];
               return SizedBox(
                 width: 152,
                 child: BookCard(
-                  title: relatedBook.judul,
-                  author: relatedBook.penulis,
-                  coverUrl: relatedBook.coverUrl,
-                  isAvailable:
-                      (relatedBook.stokTersedia ?? relatedBook.jumlah) > 0,
-                  bookId: relatedBook.id,
+                  title: recBook.judul,
+                  author: recBook.penulis,
+                  coverUrl: recBook.coverUrl,
+                  isAvailable: (recBook.stokTersedia ?? recBook.jumlah) > 0,
+                  bookId: recBook.id,
                   isGridMode: true,
-                  heroTag: 'related_book_cover_${activeBook.id}_${relatedBook.id}',
+                  heroTag: '${heroPrefix}_${recBook.id}',
+                  badgeLabel: badgeBuilder(recBook),
                   onTap: () => context.push(
-                    '/katalog/${relatedBook.id}',
-                    extra: relatedBook,
+                    '/katalog/${recBook.id}',
+                    extra: recBook,
                   ),
                 ),
               );

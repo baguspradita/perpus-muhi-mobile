@@ -44,6 +44,7 @@ import 'package:perpus_mobile/presentation/pages/profile/notification_screen.dar
 import 'package:perpus_mobile/presentation/pages/profile/profile_screen.dart';
 import 'package:perpus_mobile/presentation/pages/register_page.dart';
 import 'package:perpus_mobile/presentation/pages/splash_page.dart';
+import 'package:perpus_mobile/presentation/providers/associated_books_provider.dart';
 import 'package:perpus_mobile/presentation/providers/auth_provider.dart';
 import 'package:perpus_mobile/presentation/providers/book_detail_provider.dart';
 import 'package:perpus_mobile/presentation/providers/dashboard_buku_provider.dart';
@@ -252,6 +253,11 @@ class _StubBukuRepository implements BukuRepository {
   @override
   Future<Either<Failure, List<BukuEntity>>> getRelatedBooks(int id) async {
     return Right(relatedBooks);
+  }
+
+  @override
+  Future<Either<Failure, List<BukuEntity>>> getAssociatedBooks(int id) async {
+    return const Right([]);
   }
 }
 
@@ -1101,6 +1107,11 @@ void main() {
             (_, id) => RelatedBooksNotifier(
               getRelatedBooksUseCase: GetRelatedBooksUseCase(bukuRepo),
             )..loadRelatedBooks(id),
+          ),
+          associatedBooksProvider.overrideWith(
+            (_, id) => AssociatedBooksNotifier(
+              GetAssociatedBooksUseCase(bukuRepo),
+            )..loadAssociatedBooks(id),
           ),
           peminjamanProvider.overrideWith(
             (_) => PeminjamanNotifier(

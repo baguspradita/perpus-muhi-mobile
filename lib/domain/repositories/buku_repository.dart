@@ -23,4 +23,6 @@ abstract class BukuRepository {
   Future<Either<Failure, List<BukuEntity>>> getBukuPopuler();
 
   Future<Either<Failure, List<BukuEntity>>> getRelatedBooks(int id);
+
+  Future<Either<Failure, List<BukuEntity>>> getAssociatedBooks(int id);
 }

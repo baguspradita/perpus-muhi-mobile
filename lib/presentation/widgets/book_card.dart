@@ -18,6 +18,7 @@ class BookCard extends StatefulWidget {
   final bool isGridMode;
   final String? heroTag;
   final int bookId;
+  final String? badgeLabel;
 
   const BookCard({
     super.key,
@@ -32,6 +33,7 @@ class BookCard extends StatefulWidget {
     this.isGridMode = false,
     this.heroTag,
     this.bookId = 0,
+    this.badgeLabel,
   });
 
   @override
@@ -110,7 +112,24 @@ class _BookCardState extends State<BookCard> {
                           ),
                         ),
                         const SizedBox(height: 6),
-                        _buildStatusBadge(),
+                        Row(
+                          children: [
+                            Flexible(child: _buildStatusBadge()),
+                            if (widget.badgeLabel != null &&
+                                widget.badgeLabel!.isNotEmpty) ...[
+                              const SizedBox(width: 4),
+                              AppBadge(
+                                text: widget.badgeLabel!,
+                                variant: AppBadgeVariant.info,
+                                fontSize: 10,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 6,
+                                  vertical: 2,
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
                       ],
                     ),
                   ),

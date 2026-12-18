@@ -41,7 +41,8 @@ class UserEntity extends Equatable {
       nisn: userData['nisn'] as String?,
       nip: userData['nip'] as String?,
       mapel: userData['mapel'] as String?,
-      jurusan: userData['jurusan'] as String?,
+      jurusan: userData['jurusan'] as String? ??
+          userData['nama_jurusan'] as String?,
       jurusanId: _parseIntNullable(userData['jurusan_id']),
       kelas: _parseIntNullable(userData['kelas']),
     );

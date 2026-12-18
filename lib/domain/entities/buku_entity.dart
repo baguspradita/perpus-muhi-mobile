@@ -22,6 +22,14 @@ class BukuEntity extends Equatable {
   final String? coverUrl;
   final String? deskripsi;
   final double? rating;
+  final double? similarityScore;
+  final String? matchPercentage;
+  final double? confidence;
+  final double? lift;
+  final double? support;
+  final String? confidencePct;
+  final String? supportPct;
+  final int? supportCount;
 
   const BukuEntity({
     required this.id,
@@ -45,6 +53,14 @@ class BukuEntity extends Equatable {
     this.coverUrl,
     this.deskripsi,
     this.rating,
+    this.similarityScore,
+    this.matchPercentage,
+    this.confidence,
+    this.lift,
+    this.support,
+    this.confidencePct,
+    this.supportPct,
+    this.supportCount,
   });
 
   BukuEntity copyWith({
@@ -69,6 +85,14 @@ class BukuEntity extends Equatable {
     String? coverUrl,
     String? deskripsi,
     double? rating,
+    double? similarityScore,
+    String? matchPercentage,
+    double? confidence,
+    double? lift,
+    double? support,
+    String? confidencePct,
+    String? supportPct,
+    int? supportCount,
   }) {
     return BukuEntity(
       id: id ?? this.id,
@@ -92,6 +116,14 @@ class BukuEntity extends Equatable {
       coverUrl: coverUrl ?? this.coverUrl,
       deskripsi: deskripsi ?? this.deskripsi,
       rating: rating ?? this.rating,
+      similarityScore: similarityScore ?? this.similarityScore,
+      matchPercentage: matchPercentage ?? this.matchPercentage,
+      confidence: confidence ?? this.confidence,
+      lift: lift ?? this.lift,
+      support: support ?? this.support,
+      confidencePct: confidencePct ?? this.confidencePct,
+      supportPct: supportPct ?? this.supportPct,
+      supportCount: supportCount ?? this.supportCount,
     );
   }
 
@@ -106,6 +138,13 @@ class BukuEntity extends Equatable {
     if (value == null) return null;
     if (value is int) return value;
     if (value is String) return int.tryParse(value);
+    return null;
+  }
+
+  static double? _parseDoubleNullable(dynamic value) {
+    if (value == null) return null;
+    if (value is num) return value.toDouble();
+    if (value is String) return double.tryParse(value);
     return null;
   }
 
@@ -233,6 +272,14 @@ class BukuEntity extends Equatable {
           (j['average_rating'] as num?)?.toDouble() ??
           (json['rating'] as num?)?.toDouble() ??
           (json['average_rating'] as num?)?.toDouble(),
+      similarityScore: _parseDoubleNullable(json['similarity_score']),
+      matchPercentage: json['match_percentage']?.toString(),
+      confidence: _parseDoubleNullable(json['confidence']),
+      lift: _parseDoubleNullable(json['lift']),
+      support: _parseDoubleNullable(json['support']),
+      confidencePct: json['confidence_pct']?.toString(),
+      supportPct: json['support_pct']?.toString(),
+      supportCount: _parseIntNullable(json['support_count']),
     );
   }
 
@@ -249,5 +296,13 @@ class BukuEntity extends Equatable {
         coverUrl,
         deskripsi,
         rating,
+        similarityScore,
+        matchPercentage,
+        confidence,
+        lift,
+        support,
+        confidencePct,
+        supportPct,
+        supportCount,
       ];
 }

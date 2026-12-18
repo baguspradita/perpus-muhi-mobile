@@ -134,19 +134,32 @@ class BukuRemoteDataSource {
     }
   }
 
-  Future<List<BukuEntity>> getBukuRelated(int id) async {
+  Future<List<BukuEntity>> _getBookListByPath(String path) async {
     try {
-      final url = ApiConstants.bukuRelated.replaceAll('{id}', id.toString());
-      final response = await _apiClient.dio.get(url);
+      final response = await _apiClient.dio.get(path);
       final data = response.data;
 
       if (data is Map<String, dynamic> && data['data'] is List) {
-        return (data['data'] as List).map((e) => BukuEntity.fromJson(e as Map<String, dynamic>)).toList();
+        return (data['data'] as List)
+            .map((e) => BukuEntity.fromJson(e as Map<String, dynamic>))
+            .toList();
       }
 
       return [];
     } on DioException catch (e) {
       throw mapDioExceptionToAppException(e);
     }
+  }
+
+  Future<List<BukuEntity>> getBukuRelated(int id) {
+    return _getBookListByPath(
+      ApiConstants.bukuRelated.replaceAll('{id}', id.toString()),
+    );
+  }
+
+  Future<List<BukuEntity>> getBukuAssociations(int id) {
+    return _getBookListByPath(
+      ApiConstants.bukuAssociations.replaceAll('{id}', id.toString()),
+    );
   }
 }

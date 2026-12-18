@@ -528,6 +528,7 @@ class _HomePageState extends ConsumerState<HomePage> {
                       bookId: book.id,
                       isGridMode: true,
                       heroTag: section.heroTags[index],
+                      badgeLabel: book.matchPercentage,
                       onTap: () => context.push(
                         '/katalog/${book.id}',
                         extra: book,
